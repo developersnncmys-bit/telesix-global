@@ -124,6 +124,10 @@ export default function DottedGlobe({
   const globeScale = useTransform(scrollYProgress, [0, 0.43, 0.7, 0.95], [1, 1, 1.9, 4.5]);
   const sphereOpacity = useTransform(scrollYProgress, [0.43, 0.65, 0.78], [1, 1, 0]);
   const haloOpacity = useTransform(scrollYProgress, [0.43, 0.65, 0.78], [1, 1, 0]);
+  // Globe's 3D continent dots fade out during expansion — the flat
+  // world-map dots in the hero background take over as the "world map".
+  const landOpacity = useTransform(scrollYProgress, [0.5, 0.75], [1, 0]);
+  const cityUIOpacity = useTransform(scrollYProgress, [0.5, 0.75], [1, 0]);
   const arcsOpacity = useTransform(scrollYProgress, [0.43, 0.6, 0.72], [1, 1, 0]);
   const focalCore = useTransform(scrollYProgress, [0.78, 0.88, 0.97, 1], [0, 1, 1, 0]);
 
@@ -218,7 +222,9 @@ export default function DottedGlobe({
         <motion.circle cx={CX} cy={CY} r={R} fill="url(#sphereBody)" style={{ opacity: sphereOpacity }} />
 
         {/* Continent dots — all subtle at ~20% opacity, every 30th at ~60%
-            to give a sparse highlight sparkle across the map. */}
+            to give a sparse highlight sparkle across the map. Fade out as
+            the globe dissolves into the viewport star field. */}
+        <motion.g style={{ opacity: landOpacity }}>
         {landDots.map((v, i) => {
           const r = rotTilt(rotYaw(v, yaw));
           if (r.z < -0.05) return null;
@@ -231,44 +237,61 @@ export default function DottedGlobe({
             <circle key={i} cx={px} cy={py} r={rad} fill="#aed7ff" opacity={op} />
           );
         })}
+        </motion.g>
 
-        {/* Active city markers — glowing blue */}
-        {activeLabels.map((c) => (
-          <g key={c.name} filter="url(#dotGlow)">
-            <circle cx={c.px} cy={c.py} r="5" fill="#6ed3ff" opacity="0.35" />
-            <circle cx={c.px} cy={c.py} r="2.4" fill="#ffffff" />
-          </g>
-        ))}
+        {/* Active city markers — glowing blue, fade with sphere */}
+        <motion.g style={{ opacity: cityUIOpacity }}>
+          {activeLabels.map((c) => (
+            <g key={c.name} filter="url(#dotGlow)">
+              <circle cx={c.px} cy={c.py} r="5" fill="#6ed3ff" opacity="0.35" />
+              <circle cx={c.px} cy={c.py} r="2.4" fill="#ffffff" />
+            </g>
+          ))}
+        </motion.g>
 
-        {/* Focal cyan dot — one continent dot at Gurugram lights up */}
+        {/* Focal cyan dot — one continent dot at Gurugram lights up as a
+            glowing blue dot once the globe has fully expanded. */}
         {guru.visible && (
-          <motion.circle
-            cx={guru.px}
-            cy={guru.py}
-            r="1.4"
-            fill="#6ed3ff"
-            filter="url(#cometGlow)"
-            style={{ opacity: focalCore }}
-          />
+          <>
+            <motion.circle
+              cx={guru.px}
+              cy={guru.py}
+              r="8"
+              fill="#6ed3ff"
+              filter="url(#cometGlow)"
+              style={{ opacity: focalCore }}
+              opacity={0.25}
+            />
+            <motion.circle
+              cx={guru.px}
+              cy={guru.py}
+              r="3"
+              fill="#9ee8ff"
+              filter="url(#cometGlow)"
+              style={{ opacity: focalCore }}
+            />
+          </>
         )}
       </svg>
 
       {/* TELESIX · GURUGRAM pill — anchored to Gurugram, hides when it rotates
-          to the back. */}
+          to the back, and fades out as the globe dissolves. */}
       {guru.visible && (
-        <div
-          className="pointer-events-none absolute inline-flex items-center gap-2 rounded-full bg-brand-blue text-white text-[11px] tracking-wide px-2.5 py-1 shadow-[0_0_22px_rgba(30,119,255,0.6)] whitespace-nowrap"
+        <motion.div
           style={{
+            opacity: cityUIOpacity,
             left: `${((guru.px + 14) / 460) * 100}%`,
             top: `${((guru.py - 8) / 460) * 100}%`,
           }}
+          className="pointer-events-none absolute inline-flex items-center gap-2 rounded-full bg-brand-blue text-white text-[11px] tracking-wide px-2.5 py-1 shadow-[0_0_22px_rgba(30,119,255,0.6)] whitespace-nowrap"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-brand-cyan animate-pulse-dot" />
           TELESIX · GURUGRAM
-        </div>
+        </motion.div>
       )}
 
-      {/* Floating city labels — positions pre-nudged to avoid overlap */}
+      {/* Floating city labels — fade with the globe */}
+      <motion.div style={{ opacity: cityUIOpacity }} className="absolute inset-0 pointer-events-none">
       <AnimatePresence>
         {activeLabels.map((c) => (
           <motion.div
@@ -287,6 +310,7 @@ export default function DottedGlobe({
           </motion.div>
         ))}
       </AnimatePresence>
+      </motion.div>
     </motion.div>
   );
 }

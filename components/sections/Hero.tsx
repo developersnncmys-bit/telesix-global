@@ -16,21 +16,70 @@ export default function Hero() {
   const opacityText = useTransform(scrollYProgress, [0.43, 0.75], [1, 0]);
   const bgOpacity = useTransform(scrollYProgress, [0.43, 0.75, 1], [1, 0.6, 0]);
 
+  // Section bg shifts from dark navy to a subtle deeper navy with hint of blue.
+  const bgColor = useTransform(
+    scrollYProgress,
+    [0.43, 0.65, 0.85],
+    ["#040d26", "#07173a", "#0b1f48"],
+  );
+
+  // Flat equirectangular world-map dots fade IN as the globe dissolves.
+  // Final state: the whole viewport is covered with the flat world-map dot
+  // pattern, one of them glowing cyan.
+  const flatMapOpacity = useTransform(scrollYProgress, [0.55, 0.78], [0, 1]);
+  // Flat map keeps zooming IN as the user keeps scrolling past the dissolve
+  // point — so the dots appear to magnify into the next scene.
+  const flatMapScale = useTransform(scrollYProgress, [0.55, 0.78, 1], [1.2, 1.4, 2.4]);
+  const focalOpacity = useTransform(
+    scrollYProgress,
+    [0.72, 0.85, 0.97, 1],
+    [0, 1, 1, 0],
+  );
+
+
   return (
     <section
       ref={ref}
       id="top"
-      className="relative w-full bg-navy-950"
+      className="relative w-full"
       style={{ height: "320vh" }}
     >
       <div className="sticky top-0 h-screen w-full overflow-hidden">
-        <div className="absolute inset-0 bg-navy-950" />
+        <motion.div style={{ backgroundColor: bgColor }} className="absolute inset-0" />
 
-        {/* Faint world map + dotted grid — fade out as transition progresses */}
+        {/* Faint world map + dotted grid at rest — fade out as transition progresses */}
         <motion.div style={{ opacity: bgOpacity }} className="absolute inset-0">
           <WorldMapBackground className="absolute inset-0 w-full h-full" />
           <div className="absolute inset-0 dotted-bg opacity-30" />
         </motion.div>
+
+        {/* Flat equirectangular world-map dots — fade IN as the globe
+            dissolves, keep zooming as scroll continues. */}
+        <motion.div
+          style={{ opacity: flatMapOpacity }}
+          className="absolute inset-x-0 top-[96px] bottom-0 overflow-hidden"
+        >
+          <motion.div
+            style={{ scale: flatMapScale }}
+            className="absolute inset-0 origin-center"
+          >
+            <WorldMapBackground
+              className="absolute inset-0 w-full h-full"
+              dotOpacity={0.3}
+              dotRadius={1.6}
+              dotFill="#cde3ff"
+            />
+          </motion.div>
+        </motion.div>
+
+        {/* Focal cyan dot — one dot on the flat map lights up blue */}
+        <motion.div
+          style={{ opacity: focalOpacity }}
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+        >
+          <div className="relative h-5 w-5 rounded-full bg-brand-cyan shadow-[0_0_40px_14px_rgba(110,211,255,0.55)]" />
+        </motion.div>
+
 
         {/* Hero content — pinned, drifts up and fades as transition begins */}
         <div className="relative h-full mx-auto max-w-[1200px] px-6 lg:px-10 pt-24 lg:pt-32 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">

@@ -45,7 +45,7 @@ export default function Nav({ theme = "dark" }: { theme?: "dark" | "auto" }) {
           <span className={`font-semibold text-[15px] tracking-tight ${logoText}`}>Telesix Global</span>
         </a>
 
-        <nav className="hidden md:flex items-center gap-7 text-[13px]">
+        <nav className="hidden md:flex items-center gap-7 text-[15px]">
           {links.map((l) => (
             <a key={l} href="#" className={`${textClass} ${hoverClass} transition`}>
               {l}

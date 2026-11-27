@@ -21,8 +21,11 @@ export default function GradientBackground() {
       const last = document.getElementById("gradient-end");
       if (!first || !last) return;
 
+      const vh = window.innerHeight;
+      // Start fading when Insights' top reaches the viewport top.
       const startY = first.getBoundingClientRect().top + window.scrollY;
-      const endY = last.getBoundingClientRect().bottom + window.scrollY;
+      // Full-navy by the time FinalCTA is fully in view (its bottom hits viewport bottom).
+      const endY = last.getBoundingClientRect().bottom + window.scrollY - vh;
       const span = endY - startY;
       if (span <= 0) return;
 
@@ -44,11 +47,13 @@ export default function GradientBackground() {
     };
   }, [raw]);
 
-  // Smooth gradient: white → mid-sky → deep → navy-950.
+  // Keep Insights (progress 0 → ~0.3) in the light zone so its dark-navy text
+  // stays readable. FAQ (progress ~0.3 → 0.7) handles the main light → dark
+  // transition. FinalCTA (progress 0.7+) is fully dark where white text reads.
   const bgColor = useTransform(
     progress,
-    [0, 0.33, 0.66, 1],
-    ["#e6edf8", "#8aaad9", "#0a1a40", "#040d26"],
+    [0, 0.3, 0.7, 1],
+    ["#e6edf8", "#c7d6ea", "#1a2a52", "#040d26"],
   );
 
   return (

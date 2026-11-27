@@ -40,11 +40,17 @@ export default function TimelineController() {
       const scrollY = window.scrollY || window.pageYOffset;
       const ranges = nodes.map((n) => {
         const rect = n.getBoundingClientRect();
+        const tholdStr = n.dataset.thold;
+        // `data-thold` is a fraction of the section's scroll height at which
+        // the clock should reach tend and HOLD. Anything past this scroll
+        // point inside the region keeps the clock stuck at tend.
+        const thold = tholdStr ? Math.max(0, Math.min(1, parseFloat(tholdStr))) : 1;
         return {
           top: scrollY + rect.top,
           bottom: scrollY + rect.bottom,
           tstart: parseHM(n.dataset.tstart!),
           tend: parseHM(n.dataset.tend!),
+          thold,
         };
       });
 
@@ -61,8 +67,9 @@ export default function TimelineController() {
       for (let i = 0; i < ranges.length; i++) {
         const r = ranges[i];
         if (scrollY >= r.top && scrollY < r.bottom) {
-          const span = r.bottom - r.top;
-          const progress = span > 0 ? (scrollY - r.top) / span : 0;
+          const totalSpan = r.bottom - r.top;
+          const tspan = totalSpan * r.thold;
+          const progress = tspan > 0 ? Math.min(1, (scrollY - r.top) / tspan) : 1;
           setGlobal(minutesToDate(r.tstart + (r.tend - r.tstart) * progress));
           return;
         }

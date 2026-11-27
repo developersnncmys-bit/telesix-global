@@ -1,6 +1,5 @@
 import Nav from "@/components/Nav";
 import ClockWidget from "@/components/ClockWidget";
-import GradientBackground from "@/components/GradientBackground";
 import { SimTimeProvider } from "@/components/SimTimeContext";
 import TimelineController from "@/components/TimelineController";
 import Hero from "@/components/sections/Hero";
@@ -24,7 +23,6 @@ export default function Page() {
         <Nav theme="auto" />
         <ClockWidget />
         <TimelineController />
-        <GradientBackground />
 
         {/* Every section's tend == next section's tstart — the clock flows
             continuously across the entire page with zero gaps or jumps.
@@ -38,9 +36,9 @@ export default function Page() {
         <div data-tstart="34:20" data-tend="37:00"><WhyBrands /></div>
         <div data-tstart="37:00" data-tend="38:30"><Testimonials /></div>
         <div data-tstart="38:30" data-tend="40:00"><Industries /></div>
-        <div id="gradient-start" data-tstart="40:00" data-tend="41:30"><Insights /></div>
+        <div data-tstart="40:00" data-tend="41:30"><Insights /></div>
         <div data-tstart="41:30" data-tend="43:00"><FAQ /></div>
-        <div id="gradient-end" data-tstart="43:00" data-tend="44:11"><FinalCTA /></div>
+        <div data-tstart="43:00" data-tend="44:11" data-thold="0.5"><FinalCTA /></div>
 
         <Footer />
       </SimTimeProvider>
