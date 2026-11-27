@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
+
+:root {
+  --navy: #040d26;
+  --navy-800: #0a1a40;
+  --brand: #1e77ff;
+  --cyan: #6ed3ff;
+}
+
+html,
+body {
+  background: #040d26;
+  color: #e6edf8;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+@layer utilities {
+  .text-eyebrow {
+    @apply uppercase tracking-[0.22em] text-[11px] text-white/50 font-medium;
+  }
+  .text-eyebrow-dark {
+    @apply uppercase tracking-[0.22em] text-[11px] text-navy-950/50 font-medium;
+  }
+  .headline {
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-full bg-brand-blue text-white px-5 py-2.5 text-sm font-medium transition hover:brightness-110;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center rounded-full border border-white/15 bg-white/5 text-white/85 px-5 py-2.5 text-sm font-medium transition hover:bg-white/10;
+  }
+  .chip {
+    @apply inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/85;
+  }
+  .chip-light {
+    @apply inline-flex items-center gap-2 rounded-full border border-navy-950/10 bg-white px-4 py-2 text-sm text-navy-950/80;
+  }
+  .world-dots {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 14px 14px;
+    background-position: 0 0;
+    mask-image: url("/world-mask.svg");
+    -webkit-mask-image: url("/world-mask.svg");
+    mask-repeat: no-repeat;
+    -webkit-mask-repeat: no-repeat;
+    mask-size: 100% 100%;
+    -webkit-mask-size: 100% 100%;
+    mask-position: center;
+    -webkit-mask-position: center;
+  }
+  .world-dots-light {
+    background-image: radial-gradient(rgba(10, 26, 64, 0.18) 1px, transparent 1px);
+    background-size: 14px 14px;
+    mask-image: url("/world-mask.svg");
+    -webkit-mask-image: url("/world-mask.svg");
+    mask-repeat: no-repeat;
+    -webkit-mask-repeat: no-repeat;
+    mask-size: 100% 100%;
+    -webkit-mask-size: 100% 100%;
+  }
+  .dotted-bg {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  .dotted-bg-light {
+    background-image: radial-gradient(rgba(10, 26, 64, 0.1) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+/* Marquee */
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.animate-spin-slow { animation: spin-slow 60s linear infinite; }
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+.animate-pulse-dot { animation: pulse-dot 2.4s ease-in-out infinite; }
+
+@keyframes beam-flow {
+  0% { transform: translateY(-100%); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(100%); opacity: 0; }
+}

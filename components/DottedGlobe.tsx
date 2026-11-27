@@ -1,0 +1,292 @@
+"use client";
+
+import {
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useScroll,
+  useTransform,
+} from "framer-motion";
+import { useEffect, useMemo, useState } from "react";
+import { fibonacciLandDots } from "@/lib/world-dots";
+
+/* ============================================================
+   3D sphere geometry
+   ============================================================ */
+const CX = 230;
+const CY = 230;
+const R = 190;
+const TILT = (-23.4 * Math.PI) / 180; // real Earth axial tilt
+
+type V3 = { x: number; y: number; z: number };
+
+/** Convert (lat°, lon°) to a unit vector on the sphere.
+ *  (x, y, z):  x=0,y=0,z=+1 faces the viewer; y=+1 is north pole. */
+const latLonToV3 = (lat: number, lon: number): V3 => {
+  const la = (lat * Math.PI) / 180;
+  const lo = (lon * Math.PI) / 180;
+  return {
+    x: Math.cos(la) * Math.sin(lo),
+    y: Math.sin(la),
+    z: Math.cos(la) * Math.cos(lo),
+  };
+};
+
+/** Rotate around the Y axis (east/west spin). */
+const rotYaw = (v: V3, a: number): V3 => {
+  const c = Math.cos(a), s = Math.sin(a);
+  return { x: v.x * c + v.z * s, y: v.y, z: -v.x * s + v.z * c };
+};
+
+/** Tilt the globe (axial tilt). */
+const rotTilt = (v: V3): V3 => {
+  const c = Math.cos(TILT), s = Math.sin(TILT);
+  return { x: v.x, y: v.y * c - v.z * s, z: v.y * s + v.z * c };
+};
+
+/** Project a 3D point on the unit sphere to 2D screen coords. */
+const project = (v: V3) => ({ px: CX + v.x * R, py: CY - v.y * R, depth: v.z });
+
+/* ============================================================
+   Cities — real geographic coordinates
+   ============================================================ */
+const CITIES = [
+  { name: "newyork",     lat: 40.71,  lon: -74.01, label: "New chat · New York" },
+  { name: "toronto",     lat: 43.65,  lon: -79.38, label: "Incoming call · Toronto" },
+  { name: "london",      lat: 51.51,  lon:  -0.13, label: "New chat · London" },
+  { name: "paris",       lat: 48.86,  lon:   2.35, label: "Incoming call · Paris" },
+  { name: "dubai",       lat: 25.20,  lon:  55.27, label: "New chat · Dubai" },
+  { name: "johannesburg",lat: -26.20, lon:  28.05, label: "Email · Johannesburg" },
+  { name: "singapore",   lat:  1.35,  lon: 103.82, label: "New chat · Singapore" },
+  { name: "tokyo",       lat: 35.68,  lon: 139.69, label: "Incoming call · Tokyo" },
+  { name: "sydney",      lat: -33.87, lon: 151.21, label: "Email · Sydney" },
+];
+const GURU = { lat: 28.46, lon: 77.03 }; // Gurugram, Haryana
+
+/* ============================================================
+   Component
+   ============================================================ */
+export default function DottedGlobe({
+  scrollRef,
+}: {
+  scrollRef?: React.RefObject<HTMLElement | null>;
+}) {
+  /* --- Build the Fibonacci-sampled land dots once --- */
+  const landDots = useMemo<V3[]>(() => {
+    return fibonacciLandDots(14000).map(([lat, lon]) => latLonToV3(lat, lon));
+  }, []);
+
+  /* --- Smooth rotation. Initial yaw positions Asia/India/Europe/Africa
+         toward the viewer. Freezes once hero expansion scroll begins. --- */
+  const [yaw, setYaw] = useState(-0.35); // ~-20° rotates Asia slightly toward left-of-center
+  const [rotateFrozen, setRotateFrozen] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      if (!rotateFrozen) setYaw((y) => y + 0.0007); // slow, steady rotation
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [rotateFrozen]);
+
+  /* --- Comet progress for the flowing latitude arcs --- */
+  const [cometT, setCometT] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      setCometT((v) => (v + (now - last) / 1000 / 4) % 1);
+      last = now;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  /* --- Active city pair for pills --- */
+  const [active, setActive] = useState<number[]>([0, 4]);
+  useEffect(() => {
+    const id = setInterval(() => {
+      setActive((p) => {
+        const next = (p[1] + 1) % CITIES.length;
+        return [p[1], next === p[1] ? (next + 1) % CITIES.length : next];
+      });
+    }, 3000);
+    return () => clearInterval(id);
+  }, []);
+
+  /* --- Scroll-driven expansion --- */
+  const { scrollYProgress } = useScroll({
+    target: scrollRef,
+    offset: ["start start", "end end"],
+  });
+  const globeScale = useTransform(scrollYProgress, [0, 0.43, 0.7, 0.95], [1, 1, 1.9, 4.5]);
+  const sphereOpacity = useTransform(scrollYProgress, [0.43, 0.65, 0.78], [1, 1, 0]);
+  const haloOpacity = useTransform(scrollYProgress, [0.43, 0.65, 0.78], [1, 1, 0]);
+  const arcsOpacity = useTransform(scrollYProgress, [0.43, 0.6, 0.72], [1, 1, 0]);
+  const focalCore = useTransform(scrollYProgress, [0.78, 0.88, 0.97, 1], [0, 1, 1, 0]);
+
+  useMotionValueEvent(scrollYProgress, "change", (p) => {
+    const freeze = p > 0.43;
+    setRotateFrozen((cur) => (cur !== freeze ? freeze : cur));
+  });
+
+  /* --- Project cities once per frame --- */
+  const projected = useMemo(() => {
+    return CITIES.map((c) => {
+      const v = rotTilt(rotYaw(latLonToV3(c.lat, c.lon), yaw));
+      const p = project(v);
+      return { ...c, ...p, visible: v.z > -0.05 };
+    });
+  }, [yaw]);
+
+  /* --- Label de-overlap: if two active labels project close in screen
+         space, nudge the second one down. --- */
+  const activeLabels = useMemo(() => {
+    const items = active
+      .map((idx) => projected[idx])
+      .filter((p) => p.visible)
+      .map((p) => ({ ...p, labelY: p.py - 26 }));
+    // sort by y so nudging is deterministic
+    items.sort((a, b) => a.py - b.py);
+    for (let i = 1; i < items.length; i++) {
+      const prev = items[i - 1];
+      const cur = items[i];
+      const dx = Math.abs(cur.px - prev.px);
+      const dy = Math.abs(cur.labelY - prev.labelY);
+      if (dx < 120 && dy < 26) cur.labelY = prev.labelY + 28;
+    }
+    return items;
+  }, [active, projected]);
+
+  const guru = useMemo(() => {
+    const v = rotTilt(rotYaw(latLonToV3(GURU.lat, GURU.lon), yaw));
+    const p = project(v);
+    return { ...p, visible: v.z > -0.1 };
+  }, [yaw]);
+
+  /* --- Latitude band arcs --- */
+  const latBands = [60, 45, 30, 15, 0, -15, -30];
+
+  return (
+    <motion.div
+      style={{ scale: globeScale }}
+      className="relative aspect-square w-full max-w-[640px]"
+    >
+      {/* Atmospheric glow halo — outside sphere edge, fades with sphere */}
+      <motion.div
+        style={{ opacity: haloOpacity }}
+        className="pointer-events-none absolute inset-0"
+      >
+        <div className="absolute inset-[-30%] rounded-full bg-[radial-gradient(circle_at_50%_50%,rgba(60,140,255,0.5)_0%,rgba(30,90,200,0.18)_40%,rgba(10,26,64,0)_62%)] blur-3xl" />
+        <div className="absolute inset-[-10%] rounded-full bg-[radial-gradient(circle_at_42%_38%,rgba(120,200,255,0.3)_0%,rgba(10,26,64,0)_55%)] blur-2xl" />
+      </motion.div>
+
+      <svg viewBox="0 0 460 460" className="relative h-full w-full">
+        <defs>
+          {/* Sphere body: realistic spherical shading, light from upper-left */}
+          <radialGradient id="sphereBody" cx="38%" cy="32%" r="78%">
+            <stop offset="0%"  stopColor="#1a2e5a" />
+            <stop offset="25%" stopColor="#0f1f44" />
+            <stop offset="65%" stopColor="#060f2a" />
+            <stop offset="100%" stopColor="#02081a" />
+          </radialGradient>
+          {/* Thin cyan rim light at the limb for atmosphere */}
+          <radialGradient id="rimLight" cx="50%" cy="50%" r="50%">
+            <stop offset="93%" stopColor="rgba(110,200,255,0)" />
+            <stop offset="98%" stopColor="rgba(140,210,255,0.28)" />
+            <stop offset="100%" stopColor="rgba(110,200,255,0)" />
+          </radialGradient>
+          <filter id="dotGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="1.6" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="cometGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="2.4" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        {/* Sphere body (no rim glow border) */}
+        <motion.circle cx={CX} cy={CY} r={R} fill="url(#sphereBody)" style={{ opacity: sphereOpacity }} />
+
+        {/* Continent dots — all subtle at ~20% opacity, every 30th at ~60%
+            to give a sparse highlight sparkle across the map. */}
+        {landDots.map((v, i) => {
+          const r = rotTilt(rotYaw(v, yaw));
+          if (r.z < -0.05) return null;
+          const { px, py } = project(r);
+          const front = Math.max(0, r.z);
+          const bright = i % 30 === 0;
+          const op = bright ? 0.6 * (0.6 + front * 0.4) : 0.2 * (0.6 + front * 0.4);
+          const rad = bright ? 0.9 + front * 0.4 : 0.7 + front * 0.3;
+          return (
+            <circle key={i} cx={px} cy={py} r={rad} fill="#aed7ff" opacity={op} />
+          );
+        })}
+
+        {/* Active city markers — glowing blue */}
+        {activeLabels.map((c) => (
+          <g key={c.name} filter="url(#dotGlow)">
+            <circle cx={c.px} cy={c.py} r="5" fill="#6ed3ff" opacity="0.35" />
+            <circle cx={c.px} cy={c.py} r="2.4" fill="#ffffff" />
+          </g>
+        ))}
+
+        {/* Focal cyan dot — one continent dot at Gurugram lights up */}
+        {guru.visible && (
+          <motion.circle
+            cx={guru.px}
+            cy={guru.py}
+            r="1.4"
+            fill="#6ed3ff"
+            filter="url(#cometGlow)"
+            style={{ opacity: focalCore }}
+          />
+        )}
+      </svg>
+
+      {/* TELESIX · GURUGRAM pill — anchored to Gurugram, hides when it rotates
+          to the back. */}
+      {guru.visible && (
+        <div
+          className="pointer-events-none absolute inline-flex items-center gap-2 rounded-full bg-brand-blue text-white text-[11px] tracking-wide px-2.5 py-1 shadow-[0_0_22px_rgba(30,119,255,0.6)] whitespace-nowrap"
+          style={{
+            left: `${((guru.px + 14) / 460) * 100}%`,
+            top: `${((guru.py - 8) / 460) * 100}%`,
+          }}
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-brand-cyan animate-pulse-dot" />
+          TELESIX · GURUGRAM
+        </div>
+      )}
+
+      {/* Floating city labels — positions pre-nudged to avoid overlap */}
+      <AnimatePresence>
+        {activeLabels.map((c) => (
+          <motion.div
+            key={c.name}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.4 }}
+            className="pointer-events-none absolute rounded-full bg-white/[0.08] backdrop-blur-sm border border-white/15 text-white/85 text-[9.5px] tracking-wide px-2 py-0.5 whitespace-nowrap"
+            style={{
+              left: `${((c.px + 8) / 460) * 100}%`,
+              top: `${((c.labelY) / 460) * 100}%`,
+            }}
+          >
+            {c.label}
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </motion.div>
+  );
+}
