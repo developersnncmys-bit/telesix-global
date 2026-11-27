@@ -3,6 +3,7 @@
 import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { useRef } from "react";
 import { useSimTime } from "../SimTimeContext";
+import WorldMapBackground from "../WorldMapBackground";
 
 type Card = { id: number; kind: string; num: string; score: number };
 const feed: Card[] = [
@@ -84,7 +85,7 @@ export default function EveryConversation() {
   return (
     <section ref={ref} className="relative bg-navy-950 border-t border-white/5" style={{ height: "400vh" }}>
       <div className="sticky top-0 h-screen w-full flex items-center overflow-hidden">
-        <div className="absolute inset-0 dotted-bg opacity-70" />
+        <WorldMapBackground className="absolute inset-0 w-full h-full" />
         <div className="relative mx-auto max-w-[1200px] px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start w-full">
           <div className="lg:col-span-5 lg:-ml-[40px]">
             <div className="text-eyebrow mb-4">New York</div>

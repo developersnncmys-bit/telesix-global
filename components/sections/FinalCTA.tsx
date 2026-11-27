@@ -2,28 +2,50 @@
 
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
+import WorldMapBackground from "../WorldMapBackground";
 
 export default function FinalCTA() {
   const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  // Offset chosen so progress maps cleanly across the full section:
+  //   0.0 = pin just activated (section top at viewport top)
+  //   0.5 = pin RELEASES (section bottom at viewport bottom)
+  //   1.0 = section fully scrolled past (bottom at viewport top)
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
 
-  // Section is 320vh with 100vh sticky inner → useScroll reaches 1 at scroll
-  // fraction (320-100)/320 = 0.6875 of the section's physical height. The
-  // TimelineController's data-thold=0.5 means the clock reaches 8:11 at
-  // physical scroll = 50% of 320vh = 160vh. In useScroll terms that's
-  // 160 / 220 ≈ 0.73. So content must only fade in after that point.
-  const contentOpacity = useTransform(scrollYProgress, [0.75, 0.9], [0, 1]);
-  const contentY = useTransform(scrollYProgress, [0.75, 0.9], [30, 0]);
+  // Content visible and PARKED at its natural y during the pin phase.
+  // Only after the pin release (progress > 0.5) does it slide UP to clear the
+  // clock's path while the clock un-docks to the right.
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.05], [0, 1]);
+  const contentY = useTransform(scrollYProgress, [0, 0.05, 0.5, 1], [30, 0, 0, -600]);
 
   return (
     <section
       id="enquiry"
       ref={ref}
       className="relative bg-navy-950"
-      style={{ height: "320vh" }}
+      style={{ height: "200vh" }}
     >
+      {/* Time range markers (invisible). They split FinalCTA's 200vh into two
+          time regions so the TimelineController ticks the clock:
+            0  → 100vh: 7:00 PM → 8:11 PM (pin phase)
+            100 → 200vh: 8:11 PM → 8:37 PM (post-pin, un-dock phase) */}
+      <div
+        data-tstart="43:00"
+        data-tend="44:11"
+        className="absolute top-0 left-0 w-full pointer-events-none"
+        style={{ height: "100vh" }}
+        aria-hidden
+      />
+      <div
+        data-tstart="44:11"
+        data-tend="44:37"
+        className="absolute left-0 w-full pointer-events-none"
+        style={{ top: "100vh", height: "100vh" }}
+        aria-hidden
+      />
+
       <div className="sticky top-0 h-screen w-full overflow-hidden">
-        <div className="absolute inset-0 dotted-bg opacity-70" />
+        <WorldMapBackground className="absolute inset-0 w-full h-full" />
         <div className="relative h-full flex flex-col items-center mx-auto max-w-[900px] px-6 text-center pt-[18vh]">
           {/* The ClockWidget flies in from the top-right and docks at this slot. */}
           <div id="enquiry-clock-slot" className="relative h-[260px] w-[220px] mb-10" />
@@ -32,11 +54,11 @@ export default function FinalCTA() {
             style={{ opacity: contentOpacity, y: contentY }}
             className="relative"
           >
-            <h2 className="headline text-[44px] md:text-[64px] text-white">
+            <h2 className="headline text-[34px] md:text-[48px] text-white">
               Ready for support<br />
               <span className="text-brand-sky/80 font-light">that never sleeps?</span>
             </h2>
-            <p className="mt-6 max-w-md mx-auto text-white/55 text-sm leading-relaxed">
+            <p className="mt-5 max-w-md mx-auto text-white/55 text-[13px] leading-relaxed">
               Tell us four things. We will come back with a clear plan and a transparent quote.
             </p>
             <div className="mt-6 flex items-center justify-center flex-wrap gap-2">

@@ -3,6 +3,7 @@
 import { motion, useScroll, useTransform, useMotionValueEvent } from "framer-motion";
 import { useRef, useState } from "react";
 import { useSimTime } from "../SimTimeContext";
+import WorldMapBackground from "../WorldMapBackground";
 
 const messages = [
   { from: "user", text: "My payment went through twice. Can one of them be refunded?" },
@@ -73,7 +74,7 @@ export default function CustomerNeedsHelp() {
   return (
     <section id="day" ref={ref} className="relative bg-navy-950" style={{ height: "300vh" }}>
       <div className="sticky top-0 h-screen w-full flex items-center overflow-hidden pt-24">
-        <div className="absolute inset-0 dotted-bg opacity-70" />
+        <WorldMapBackground className="absolute inset-0 w-full h-full" />
 
         <div className="relative mx-auto max-w-[1200px] px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center w-full">
           {/* Left */}

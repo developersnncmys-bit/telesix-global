@@ -99,3 +99,40 @@ export function worldLandDots(stepLat = 2, _stepLon = 2): [number, number][] {
   const n = Math.max(5000, Math.round((180 / stepLat) * (180 / stepLat) * 2));
   return fibonacciLandDots(n);
 }
+
+/* Subscription model so consumers can start with an empty cloud and get
+   notified once the deferred computation finishes. */
+type Listener = (dots: [number, number][]) => void;
+const _listeners = new Set<Listener>();
+
+export function subscribeLandDots(n: number, fn: Listener): () => void {
+  if (_cached && _cached.length > 0) {
+    // Immediate — cache already warm.
+    fn(_cached);
+    return () => {};
+  }
+  _listeners.add(fn);
+  // Kick off the computation if not already scheduled.
+  prefetchLandDots(n);
+  return () => {
+    _listeners.delete(fn);
+  };
+}
+
+let _scheduled = false;
+export function prefetchLandDots(n = 6500): void {
+  if (_cached || _scheduled) return;
+  _scheduled = true;
+  // Defer to a macrotask so initial hydration isn't blocked.
+  setTimeout(() => {
+    const pts = fibonacciLandDots(n);
+    _listeners.forEach((fn) => fn(pts));
+    _listeners.clear();
+  }, 0);
+}
+
+/* Kick it off as soon as this module is imported (in the client bundle)
+   so by the time <DottedGlobe/> mounts the heavy work is already done. */
+if (typeof window !== "undefined") {
+  prefetchLandDots(6500);
+}

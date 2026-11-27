@@ -8,7 +8,7 @@ import {
   useTransform,
 } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
-import { fibonacciLandDots } from "@/lib/world-dots";
+import { subscribeLandDots } from "@/lib/world-dots";
 
 /* ============================================================
    3D sphere geometry
@@ -71,33 +71,51 @@ export default function DottedGlobe({
 }: {
   scrollRef?: React.RefObject<HTMLElement | null>;
 }) {
-  /* --- Build the Fibonacci-sampled land dots once --- */
-  const landDots = useMemo<V3[]>(() => {
-    return fibonacciLandDots(14000).map(([lat, lon]) => latLonToV3(lat, lon));
+  /* --- Fibonacci-sampled land dots ---
+       Subscribes to a module-level cache that is pre-fetched as soon as the
+       `lib/world-dots` module is imported, so by the time this component
+       mounts the dots are usually already in the cache (instant). */
+  const [landDots, setLandDots] = useState<V3[]>([]);
+  useEffect(() => {
+    const unsub = subscribeLandDots(6500, (pts) => {
+      setLandDots(pts.map(([lat, lon]) => latLonToV3(lat, lon)));
+    });
+    return unsub;
   }, []);
 
   /* --- Smooth rotation. Initial yaw positions Asia/India/Europe/Africa
          toward the viewer. Freezes once hero expansion scroll begins. --- */
   const [yaw, setYaw] = useState(-0.35); // ~-20° rotates Asia slightly toward left-of-center
   const [rotateFrozen, setRotateFrozen] = useState(false);
+  // Throttled rotation — ~30fps so React doesn't re-render 60×/s with 2000 SVG dots.
   useEffect(() => {
     let raf = 0;
-    const tick = () => {
-      if (!rotateFrozen) setYaw((y) => y + 0.0007); // slow, steady rotation
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = now - last;
+      if (dt >= 33 && !rotateFrozen) {
+        setYaw((y) => y + 0.0014 * (dt / 33));
+        last = now;
+      } else if (rotateFrozen) {
+        last = now;
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [rotateFrozen]);
 
-  /* --- Comet progress for the flowing latitude arcs --- */
+  /* --- Comet progress for the flowing latitude arcs — also throttled --- */
   const [cometT, setCometT] = useState(0);
   useEffect(() => {
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      setCometT((v) => (v + (now - last) / 1000 / 4) % 1);
-      last = now;
+      const dt = now - last;
+      if (dt >= 33) {
+        setCometT((v) => (v + dt / 1000 / 8) % 1);
+        last = now;
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -112,7 +130,7 @@ export default function DottedGlobe({
         const next = (p[1] + 1) % CITIES.length;
         return [p[1], next === p[1] ? (next + 1) % CITIES.length : next];
       });
-    }, 3000);
+    }, 1600);
     return () => clearInterval(id);
   }, []);
 
@@ -170,8 +188,9 @@ export default function DottedGlobe({
     return { ...p, visible: v.z > -0.1 };
   }, [yaw]);
 
-  /* --- Latitude band arcs --- */
-  const latBands = [60, 45, 30, 15, 0, -15, -30];
+  /* Latitude band arcs — concentrated near the TOP of the sphere where the
+     reference frames show the fire-dot comet trails. */
+  const latBands = [70, 60, 50, 42, 34, 26, 18];
 
   return (
     <motion.div
@@ -239,6 +258,83 @@ export default function DottedGlobe({
         })}
         </motion.g>
 
+        {/* Latitude arcs at the TOP of the globe with fire-dot comets
+            traveling along each — matches the reference frames. */}
+        <motion.g style={{ opacity: cityUIOpacity }}>
+          {latBands.map((latDeg, idx) => {
+            const steps = 110;
+            const pts: { px: number; py: number; vis: boolean }[] = [];
+            for (let i = 0; i <= steps; i++) {
+              const lon = -180 + (i / steps) * 360;
+              const v = rotTilt(rotYaw(latLonToV3(latDeg, lon), yaw));
+              pts.push({ ...project(v), vis: v.z > -0.05 });
+            }
+            let d = "";
+            let started = false;
+            for (const p of pts) {
+              if (!p.vis) { started = false; continue; }
+              d += (started ? " L" : "M") + p.px.toFixed(1) + "," + p.py.toFixed(1);
+              started = true;
+            }
+            // Comet position along this band, staggered per band.
+            const t = (cometT + idx * 0.17) % 1;
+            const iF = t * steps;
+            const iI = Math.min(Math.floor(iF), pts.length - 1);
+            const frac = iF - iI;
+            const a = pts[iI];
+            const b = pts[(iI + 1) % pts.length];
+            let comet: React.ReactNode = null;
+            if (a && b && a.vis && b.vis) {
+              const cx = a.px + (b.px - a.px) * frac;
+              const cy = a.py + (b.py - a.py) * frac;
+              // Build a trail of segments BEHIND the comet with fading opacity
+              // so the motion reads clearly even when yaw is paused.
+              const trailLen = 8;
+              const segments: React.ReactNode[] = [];
+              for (let s = 0; s < trailLen; s++) {
+                const idxA = iI - s;
+                const idxB = iI - s - 1;
+                if (idxB < 0) break;
+                const pA = pts[idxA];
+                const pB = pts[idxB];
+                if (!pA || !pB || !pA.vis || !pB.vis) continue;
+                const fade = 1 - s / trailLen;
+                segments.push(
+                  <line
+                    key={s}
+                    x1={pA.px}
+                    y1={pA.py}
+                    x2={pB.px}
+                    y2={pB.py}
+                    stroke="#ffffff"
+                    strokeWidth={1.4 * fade + 0.3}
+                    strokeLinecap="round"
+                    opacity={0.95 * fade}
+                  />
+                );
+              }
+              comet = (
+                <g>
+                  {segments}
+                  <g filter="url(#cometGlow)">
+                    <circle cx={cx} cy={cy} r="7" fill="#9ecfff" opacity="0.55" />
+                    <circle cx={cx} cy={cy} r="3" fill="#ffffff" />
+                  </g>
+                </g>
+              );
+            }
+            // Only top-of-globe bands render their faint base arc.
+            const emphasis = Math.max(0, Math.min(1, (latDeg - 18) / 60));
+            const arcOp = 0.08 + emphasis * 0.22;
+            return (
+              <g key={latDeg}>
+                <path d={d} fill="none" stroke="#9ecfff" strokeWidth="0.6" opacity={arcOp} />
+                {comet}
+              </g>
+            );
+          })}
+        </motion.g>
+
         {/* Active city markers — glowing blue, fade with sphere */}
         <motion.g style={{ opacity: cityUIOpacity }}>
           {activeLabels.map((c) => (
@@ -299,7 +395,7 @@ export default function DottedGlobe({
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
             className="pointer-events-none absolute rounded-full bg-white/[0.08] backdrop-blur-sm border border-white/15 text-white/85 text-[9.5px] tracking-wide px-2 py-0.5 whitespace-nowrap"
             style={{
               left: `${((c.px + 8) / 460) * 100}%`,

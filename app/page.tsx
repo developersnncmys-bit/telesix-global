@@ -38,8 +38,11 @@ export default function Page() {
         <div data-tstart="38:30" data-tend="40:00"><Industries /></div>
         <div data-tstart="40:00" data-tend="41:30"><Insights /></div>
         <div data-tstart="41:30" data-tend="43:00"><FAQ /></div>
-        <div data-tstart="43:00" data-tend="44:11" data-thold="0.5"><FinalCTA /></div>
-
+        {/* FinalCTA contains its own data-tstart markers that split its 200vh
+            scroll into pin phase (7:00 → 8:11 PM) and un-dock phase (8:11 →
+            8:37 PM). Footer just inherits the clamped 8:37 PM from the last
+            region. */}
+        <FinalCTA />
         <Footer />
       </SimTimeProvider>
     </main>

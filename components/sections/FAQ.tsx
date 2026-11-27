@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import WorldMapBackground from "../WorldMapBackground";
 
 const faqs = [
   {
@@ -19,7 +20,7 @@ export default function FAQ() {
 
   return (
     <section id="dark-again" className="relative bg-navy-950 py-28 border-t border-white/5 overflow-hidden">
-      <div className="absolute inset-0 dotted-bg opacity-70" />
+      <WorldMapBackground className="absolute inset-0 w-full h-full" />
       <div className="relative mx-auto max-w-[1360px] px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
         <div className="lg:col-span-5 lg:sticky lg:top-28">
           <h2 className="headline text-[40px] md:text-[56px] text-white leading-[1.05]">

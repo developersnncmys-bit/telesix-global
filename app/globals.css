@@ -72,11 +72,11 @@ body {
     -webkit-mask-size: 100% 100%;
   }
   .dotted-bg {
-    background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px);
     background-size: 16px 16px;
   }
   .dotted-bg-light {
-    background-image: radial-gradient(rgba(10, 26, 64, 0.1) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(10, 26, 64, 0.22) 1px, transparent 1px);
     background-size: 16px 16px;
   }
   .scrollbar-hide::-webkit-scrollbar { display: none; }

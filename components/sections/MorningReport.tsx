@@ -3,6 +3,7 @@
 import { motion, useMotionValueEvent, useScroll, useTransform } from "framer-motion";
 import { useRef, useState } from "react";
 import { useSimTime } from "../SimTimeContext";
+import WorldMapBackground from "../WorldMapBackground";
 
 export default function MorningReport() {
   const now = useSimTime();
@@ -67,8 +68,12 @@ export default function MorningReport() {
       <div className="sticky top-0 h-screen w-full overflow-hidden">
         {/* Animated background */}
         <motion.div style={{ backgroundColor: bgColor }} className="absolute inset-0" />
-        <motion.div style={{ opacity: darkDotsOpacity }} className="absolute inset-0 dotted-bg" />
-        <motion.div style={{ opacity: lightDotsOpacity }} className="absolute inset-0 dotted-bg-light" />
+        <motion.div style={{ opacity: darkDotsOpacity }} className="absolute inset-0">
+          <WorldMapBackground className="absolute inset-0 w-full h-full" />
+        </motion.div>
+        <motion.div style={{ opacity: lightDotsOpacity }} className="absolute inset-0">
+          <WorldMapBackground className="absolute inset-0 w-full h-full" dotFill="#0a1a40" dotOpacity={0.04} />
+        </motion.div>
 
         {/* Heading pinned at top, fades in with the background lightening */}
         <motion.div

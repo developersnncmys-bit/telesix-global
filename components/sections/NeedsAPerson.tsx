@@ -3,6 +3,7 @@
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { useRef, useState } from "react";
 import { useSimTime } from "../SimTimeContext";
+import WorldMapBackground from "../WorldMapBackground";
 
 const notes = [
   "Customer: repeat buyer, 6 orders",
@@ -42,7 +43,7 @@ export default function NeedsAPerson() {
   return (
     <section ref={ref} className="relative bg-navy-950 border-t border-white/5" style={{ height: "280vh" }}>
       <div className="sticky top-0 h-screen w-full flex items-center overflow-hidden">
-        <div className="absolute inset-0 dotted-bg opacity-70" />
+        <WorldMapBackground className="absolute inset-0 w-full h-full" />
         <div className="relative mx-auto max-w-[1200px] px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start w-full">
           <div className="lg:col-span-5 lg:-ml-[40px]">
             <div className="text-eyebrow mb-4">New York</div>

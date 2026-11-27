@@ -11,32 +11,29 @@ export default function ClockWidget() {
   const t = useSimTime();
   const [dark, setDark] = useState(true);
 
-  // Progress 0..1 as the FinalCTA section enters the viewport.
-  // At 1 the clock is docked in the center slot inside FinalCTA (bigger + repositioned).
   const dockX = useMotionValue(0);
   const dockY = useMotionValue(0);
   const dockScale = useMotionValue(1);
-  const dockProgress = useMotionValue(0);
 
-  const sx = useSpring(dockX, { stiffness: 110, damping: 22, mass: 0.6 });
-  const sy = useSpring(dockY, { stiffness: 110, damping: 22, mass: 0.6 });
-  const sScale = useSpring(dockScale, { stiffness: 110, damping: 22, mass: 0.6 });
+  // Spring on all transforms so the clock cleanly animates between
+  // docked and un-docked states (center ↔ top-right corner) when the
+  // target value switches at pin release.
+  const sx = useSpring(dockX, { stiffness: 320, damping: 36, mass: 0.35 });
+  const sy = useSpring(dockY, { stiffness: 320, damping: 36, mass: 0.35 });
+  const sScale = useSpring(dockScale, { stiffness: 320, damping: 36, mass: 0.35 });
 
   useEffect(() => {
     let raf = 0;
+
     const compute = () => {
       raf = 0;
 
-      // Theme (dark/light). The light-zone section's own background fades from
-      // dark → light across its scroll. Only flip to the light theme once the
-      // section has been scrolled deeply enough that the bg is actually light.
+      // Theme (dark/light)
       const light = document.getElementById("light-zone");
       const dark2 = document.getElementById("dark-again");
       if (light) {
         const vh = window.innerHeight;
         const lightTop = light.getBoundingClientRect().top;
-        // Section is 260vh with bg transition completing around 55% scroll,
-        // which corresponds to lightTop ≈ -1.4 * vh. Add small easing.
         let isLight = lightTop < -vh * 1.3;
         if (dark2 && isLight) {
           const darkTop = dark2.getBoundingClientRect().top;
@@ -45,42 +42,77 @@ export default function ClockWidget() {
         setDark(!isLight);
       }
 
-      // Dock animation toward the FinalCTA slot
-      const slot = document.getElementById("enquiry-clock-slot");
-      if (!slot) {
-        dockX.set(0); dockY.set(0); dockScale.set(1); dockProgress.set(0);
+      // Dock progress — computed from the FinalCTA section's position only.
+      // No chasing the moving slot: target stays at a FIXED viewport slot.
+      const section = document.getElementById("enquiry");
+      if (!section) {
+        dockX.set(0);
+        dockY.set(0);
+        dockScale.set(1);
         return;
       }
-
       const vh = window.innerHeight;
-      const slotRect = slot.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const rect = section.getBoundingClientRect();
 
-      // Progress ramps up as the slot enters the viewport from the bottom,
-      // and stays at 1 while the slot is on screen.
-      const start = vh * 0.85;   // slot top at 85% of viewport → start moving
-      const end = vh * 0.25;     // slot top at 25% of viewport → fully docked
-      const slotTop = slotRect.top;
-      let p = 0;
-      if (slotTop >= start) p = 0;
-      else if (slotTop <= end) p = 1;
-      else p = (start - slotTop) / (start - end);
-
-      // Also fade/fly back out if the slot scrolls above the viewport.
-      const exitStart = -slotRect.height - 60;
-      if (slotTop < exitStart) p = 0;
-
-      dockProgress.set(p);
-
-      // Current fixed position: top-24 right-10 → center at (W-40-50, 96+50)
-      const widgetCenterX = window.innerWidth - 40 - SMALL / 2;
+      // Natural widget center (fixed top-24 right-10, small)
+      const widgetCenterX = vw - 40 - SMALL / 2;
       const widgetCenterY = 96 + SMALL / 2;
-      // Target: center of the slot in viewport coordinates
-      const targetCenterX = slotRect.left + slotRect.width / 2;
-      const targetCenterY = slotRect.top + BIG / 2 + 8; // small offset for header padding
+      // Full docked center position (big, centered horizontally)
+      const dockCenterX = vw / 2;
+      const dockCenterY = vh * 0.18 + BIG / 2 + 8;
+      // Phase-A "slide to right" target — big clock right-aligned but still
+      // fully in the viewport. Vertical stays at dock Y.
+      const phaseARightX = vw - 40 - BIG / 2;
 
-      dockX.set((targetCenterX - widgetCenterX) * p);
-      dockY.set((targetCenterY - widgetCenterY) * p);
-      dockScale.set(1 + (BIG / SMALL - 1) * p);
+      let xOffset: number;
+      let yOffset: number;
+      let scale: number;
+
+      if (rect.top >= vh * 0.6) {
+        // Before entry: clock parked at natural top-right corner
+        xOffset = 0; yOffset = 0; scale = 1;
+      } else if (rect.top >= 0) {
+        // Fly-in: interpolate from natural → docked center
+        const t = (vh * 0.6 - rect.top) / (vh * 0.6);
+        xOffset = (dockCenterX - widgetCenterX) * t;
+        yOffset = (dockCenterY - widgetCenterY) * t;
+        scale = 1 + (BIG / SMALL - 1) * t;
+      } else if (rect.bottom >= vh) {
+        // Pin phase: clock locked at center, time ticks to 8:11
+        xOffset = dockCenterX - widgetCenterX;
+        yOffset = dockCenterY - widgetCenterY;
+        scale = BIG / SMALL;
+      } else if (rect.bottom >= 0) {
+        // Post-pin: two-phase un-dock across 100vh while time ticks 8:11 → 8:37
+        const postPinT = (vh - rect.bottom) / vh; // 0 → 1
+        if (postPinT <= 0.4) {
+          // Phase A (first 40vh): clock slides RIGHT while still BIG;
+          // content simultaneously slides UP so they never cross paths.
+          const t = postPinT / 0.4;
+          const startX = dockCenterX - widgetCenterX;
+          const endX = phaseARightX - widgetCenterX;
+          xOffset = startX + (endX - startX) * t;
+          yOffset = dockCenterY - widgetCenterY; // unchanged
+          scale = BIG / SMALL; // still big
+        } else {
+          // Phase B (next 60vh): shrink to small and settle up into the
+          // natural top-right corner while time keeps ticking to 8:37.
+          const t = (postPinT - 0.4) / 0.6;
+          const startX = phaseARightX - widgetCenterX;
+          const startY = dockCenterY - widgetCenterY;
+          xOffset = startX * (1 - t);
+          yOffset = startY * (1 - t);
+          scale = BIG / SMALL - (BIG / SMALL - 1) * t;
+        }
+      } else {
+        // Past FinalCTA: clock fully settled at natural top-right
+        xOffset = 0; yOffset = 0; scale = 1;
+      }
+
+      dockX.set(xOffset);
+      dockY.set(yOffset);
+      dockScale.set(scale);
     };
 
     const schedule = () => {
@@ -95,7 +127,7 @@ export default function ClockWidget() {
       window.removeEventListener("resize", schedule);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [dockX, dockY, dockScale, dockProgress]);
+  }, [dockX, dockY, dockScale]);
 
   const h12 = ((t.getHours() + 11) % 12) + 1;
   const mm = t.getMinutes().toString().padStart(2, "0");
@@ -145,7 +177,7 @@ export default function ClockWidget() {
           </div>
         </div>
       </div>
-      <div className={`mt-1.5 text-[9px] tracking-[0.22em] ${subColor}`}>
+      <div className={`mt-1.5 text-[7px] tracking-[0.22em] ${subColor}`}>
         GURUGRAM {gh}:{gmm} {gAp}
       </div>
     </motion.div>

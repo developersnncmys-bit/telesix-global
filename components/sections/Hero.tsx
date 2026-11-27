@@ -16,24 +16,24 @@ export default function Hero() {
   const opacityText = useTransform(scrollYProgress, [0.43, 0.75], [1, 0]);
   const bgOpacity = useTransform(scrollYProgress, [0.43, 0.75, 1], [1, 0.6, 0]);
 
-  // Section bg shifts from dark navy to a subtle deeper navy with hint of blue.
+  // Section bg stays mostly dark navy with only a very faint blue shift.
   const bgColor = useTransform(
     scrollYProgress,
     [0.43, 0.65, 0.85],
-    ["#040d26", "#07173a", "#0b1f48"],
+    ["#040d26", "#051030", "#071536"],
   );
 
   // Flat equirectangular world-map dots fade IN as the globe dissolves.
-  // Final state: the whole viewport is covered with the flat world-map dot
-  // pattern, one of them glowing cyan.
   const flatMapOpacity = useTransform(scrollYProgress, [0.55, 0.78], [0, 1]);
   // Flat map keeps zooming IN as the user keeps scrolling past the dissolve
   // point — so the dots appear to magnify into the next scene.
   const flatMapScale = useTransform(scrollYProgress, [0.55, 0.78, 1], [1.2, 1.4, 2.4]);
+  // Focal blue dot stays visible all the way through the end of the hero,
+  // only fading at the very last moment so the next section can take over.
   const focalOpacity = useTransform(
     scrollYProgress,
-    [0.72, 0.85, 0.97, 1],
-    [0, 1, 1, 0],
+    [0.72, 0.85, 0.99, 1],
+    [0, 1, 1, 0.9],
   );
 
 
@@ -50,7 +50,6 @@ export default function Hero() {
         {/* Faint world map + dotted grid at rest — fade out as transition progresses */}
         <motion.div style={{ opacity: bgOpacity }} className="absolute inset-0">
           <WorldMapBackground className="absolute inset-0 w-full h-full" />
-          <div className="absolute inset-0 dotted-bg opacity-30" />
         </motion.div>
 
         {/* Flat equirectangular world-map dots — fade IN as the globe
@@ -65,8 +64,8 @@ export default function Hero() {
           >
             <WorldMapBackground
               className="absolute inset-0 w-full h-full"
-              dotOpacity={0.3}
-              dotRadius={1.6}
+              dotOpacity={0.22}
+              dotRadius={0.6}
               dotFill="#cde3ff"
             />
           </motion.div>

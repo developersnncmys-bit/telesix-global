@@ -2,6 +2,7 @@
 
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
+import WorldMapBackground from "../WorldMapBackground";
 
 const posts = [
   { date: "Nov 24, 2026", title: "AI agents or human agents? Why the answer is both", tag: "AI OPERATIONS" },
@@ -11,23 +12,27 @@ const posts = [
 
 export default function Insights() {
   const ref = useRef<HTMLDivElement>(null);
-  // Progress 0: section top at viewport bottom. Progress 1: section top at viewport top.
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start start"] });
+  // Progress 0: section top at viewport top. Progress 1: section bottom at viewport top.
+  // Transition happens only AFTER the user has scrolled through most of the section,
+  // so the text/bg stay in the LIGHT state while the content is being read.
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
 
-  // Light until the section almost reaches the top, then quickly go dark.
-  const bgColor = useTransform(scrollYProgress, [0.85, 1], ["#e6edf8", "#040d26"]);
-  const dotsLightOpacity = useTransform(scrollYProgress, [0.85, 1], [0.7, 0]);
-  const dotsDarkOpacity = useTransform(scrollYProgress, [0.85, 1], [0, 0.7]);
-  // Text colours flip at the same moment so content stays readable.
-  const textStrong = useTransform(scrollYProgress, [0.85, 1], ["#040d26", "#ffffff"]);
-  const textMuted = useTransform(scrollYProgress, [0.85, 1], ["rgba(4,13,38,0.5)", "rgba(255,255,255,0.5)"]);
-  const borderColor = useTransform(scrollYProgress, [0.85, 1], ["rgba(4,13,38,0.1)", "rgba(255,255,255,0.1)"]);
+  const bgColor = useTransform(scrollYProgress, [0.9, 1], ["#e6edf8", "#040d26"]);
+  const dotsLightOpacity = useTransform(scrollYProgress, [0.9, 1], [0.7, 0]);
+  const dotsDarkOpacity = useTransform(scrollYProgress, [0.9, 1], [0, 0.7]);
+  const textStrong = useTransform(scrollYProgress, [0.9, 1], ["#040d26", "#ffffff"]);
+  const textMuted = useTransform(scrollYProgress, [0.9, 1], ["rgba(4,13,38,0.5)", "rgba(255,255,255,0.5)"]);
+  const borderColor = useTransform(scrollYProgress, [0.9, 1], ["rgba(4,13,38,0.1)", "rgba(255,255,255,0.1)"]);
 
   return (
     <section ref={ref} className="relative py-24">
       <motion.div style={{ backgroundColor: bgColor }} className="absolute inset-0" />
-      <motion.div style={{ opacity: dotsLightOpacity }} className="absolute inset-0 dotted-bg-light" />
-      <motion.div style={{ opacity: dotsDarkOpacity }} className="absolute inset-0 dotted-bg" />
+      <motion.div style={{ opacity: dotsLightOpacity }} className="absolute inset-0">
+        <WorldMapBackground className="absolute inset-0 w-full h-full" dotFill="#0a1a40" dotOpacity={0.03} />
+      </motion.div>
+      <motion.div style={{ opacity: dotsDarkOpacity }} className="absolute inset-0">
+        <WorldMapBackground className="absolute inset-0 w-full h-full" />
+      </motion.div>
       <div className="relative mx-auto max-w-[1360px] px-6 lg:px-10">
         <div className="flex items-end justify-between mb-8">
           <motion.h2 style={{ color: textStrong }} className="headline text-[40px] md:text-[56px]">

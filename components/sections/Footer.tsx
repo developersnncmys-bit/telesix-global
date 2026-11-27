@@ -1,10 +1,12 @@
 "use client";
 
+import WorldMapBackground from "../WorldMapBackground";
+
 export default function Footer() {
   return (
     <footer className="relative bg-navy-950 pt-12 overflow-hidden">
-      <div className="absolute inset-0 dotted-bg opacity-70" />
-      <div className="relative mx-auto max-w-[1200px] px-6 lg:px-10">
+      <WorldMapBackground className="absolute inset-0 w-full h-full" />
+      <div className="relative w-full px-6 lg:px-10">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10 border-t border-white/10 pt-10">
           <div>
             <div className="flex items-center gap-2.5 mb-4">
