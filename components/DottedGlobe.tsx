@@ -39,9 +39,12 @@ const rotYaw = (v: V3, a: number): V3 => {
   return { x: v.x * c + v.z * s, y: v.y, z: -v.x * s + v.z * c };
 };
 
-/** Tilt the globe (axial tilt). */
-const rotTilt = (v: V3): V3 => {
-  const c = Math.cos(TILT), s = Math.sin(TILT);
+/** Tilt the globe around the X axis by an arbitrary angle (radians).
+ *  During the hero zoom we animate this from the default axial tilt
+ *  (-23.4°) to +Gurugram's latitude (+28.46°) so Gurugram ends on the
+ *  equator-facing line and sits at the globe's visual vertical center. */
+const rotPitch = (v: V3, pitch: number): V3 => {
+  const c = Math.cos(pitch), s = Math.sin(pitch);
   return { x: v.x, y: v.y * c - v.z * s, z: v.y * s + v.z * c };
 };
 
@@ -85,33 +88,22 @@ export default function DottedGlobe({
        mounts the dots are usually already in the cache (instant). */
   const [landDots, setLandDots] = useState<V3[]>([]);
   useEffect(() => {
-    const unsub = subscribeLandDots(6500, (pts) => {
+    const unsub = subscribeLandDots(2500, (pts) => {
       setLandDots(pts.map(([lat, lon]) => latLonToV3(lat, lon)));
     });
     return unsub;
   }, []);
 
-  /* --- Smooth rotation. Initial yaw positions Asia/India/Europe/Africa
-         toward the viewer. Freezes once hero expansion scroll begins. --- */
-  const [yaw, setYaw] = useState(-0.35); // ~-20° rotates Asia slightly toward left-of-center
-  const [rotateFrozen, setRotateFrozen] = useState(false);
-  // Throttled rotation — ~30fps so React doesn't re-render 60×/s with 2000 SVG dots.
-  useEffect(() => {
-    let raf = 0;
-    let last = performance.now();
-    const tick = (now: number) => {
-      const dt = now - last;
-      if (dt >= 33 && !rotateFrozen) {
-        setYaw((y) => y + 0.0014 * (dt / 33));
-        last = now;
-      } else if (rotateFrozen) {
-        last = now;
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [rotateFrozen]);
+
+  /* --- Globe orientation: yaw + pitch both animate during the expansion.
+   *  - yaw rotates from -0.35 to -1.344 rad (-77°) so Gurugram's longitude
+   *    (77°E) comes around to face the viewer.
+   *  - pitch rotates from -0.408 rad (axial tilt) to +0.497 rad (= +28.46°,
+   *    Gurugram's latitude) so Gurugram's latitude ends on the viewer-
+   *    facing equator. Combined, Gurugram lands at the globe's visual
+   *    vertical+horizontal center. */
+  const [yaw, setYaw] = useState(-0.35);
+  const [pitch, setPitch] = useState(TILT);
 
   /* --- Comet progress for the flowing latitude arcs — also throttled --- */
   const [cometT, setCometT] = useState(0);
@@ -151,29 +143,55 @@ export default function DottedGlobe({
     offset: ["start start", "end end"],
   }).scrollYProgress;
   const scrollYProgress = externalScrollYProgress ?? fallbackScroll;
-  const globeScale = useTransform(scrollYProgress, [0, 0.43, 0.7, 0.95], [1, 1, 1.9, 4.5]);
-  const sphereOpacity = useTransform(scrollYProgress, [0.43, 0.65, 0.78], [1, 1, 0]);
-  const haloOpacity = useTransform(scrollYProgress, [0.43, 0.65, 0.78], [1, 1, 0]);
-  // Globe's 3D continent dots fade out during expansion — the flat
-  // world-map dots in the hero background take over as the "world map".
-  const landOpacity = useTransform(scrollYProgress, [0.5, 0.75], [1, 0]);
-  const cityUIOpacity = useTransform(scrollYProgress, [0.5, 0.75], [1, 0]);
-  const arcsOpacity = useTransform(scrollYProgress, [0.43, 0.6, 0.72], [1, 1, 0]);
-  const focalCore = useTransform(scrollYProgress, [0.78, 0.88, 0.97, 1], [0, 1, 1, 0]);
-
+  // Globe grows HUGE so the sphere edge pushes off-screen and the viewport
+  // ends up inside the sphere.
+  const globeScale = useTransform(scrollYProgress, [0, 0.43, 0.7, 0.95], [1, 1, 2.2, 3.2]);
+  // Yaw rotation: continents visibly slide right → left inside the globe.
+  const yawMotion = useTransform(scrollYProgress, [0.43, 0.9], [-0.35, -1.344]);
+  useMotionValueEvent(yawMotion, "change", (v) => setYaw(v));
+  // Pitch rotation: tips the globe so Gurugram's 28°N latitude ends on the
+  // equator-facing line (= globe's vertical center on screen).
+  const pitchMotion = useTransform(scrollYProgress, [0.43, 0.9], [TILT, (GURU.lat * Math.PI) / 180]);
+  useMotionValueEvent(pitchMotion, "change", (v) => setPitch(v));
+  // Globe slides LEFT late in the zoom so it ends centered in the viewport
+  // (not stuck in the right column). This also lands the Telesix dot at
+  // viewport center and spreads the continent dots across the full frame.
+  const globeShiftX = useTransform(scrollYProgress, [0.7, 0.9], ["0vw", "-16vw"]);
+  // Sphere body + atmospheric halo stay visible THROUGHOUT the expansion
+  // + rotation + translation. They only dissolve AFTER Gurugram has
+  // arrived at viewport center — revealing the continent-dot backdrop
+  // + the Telesix dot at center. Matches the reference frames 7-8.
+  const sphereOpacity = useTransform(scrollYProgress, [0.88, 0.98], [1, 0]);
+  const haloOpacity = useTransform(scrollYProgress, [0.88, 0.98], [1, 0]);
+  // Continent dots stay FULLY VISIBLE through the hero — they're part of
+  // the end state along with the Telesix dot.
+  const landOpacity = useTransform(scrollYProgress, [0, 1], [1, 1]);
+  // Floating city pills vanish AS SOON AS the expansion starts.
+  const cityUIOpacity = useTransform(scrollYProgress, [0.43, 0.5], [1, 0]);
+  // TELESIX pill vanishes AS SOON AS the expansion starts — only the
+  // cyan dot remains attached to Gurugram through the zoom.
+  const telesixPillOpacity = useTransform(scrollYProgress, [0.43, 0.5], [1, 0]);
+  // Telesix dot stays visible throughout — pitch + yaw rotations bring
+  // Gurugram to the globe's visual center so the dot ends there naturally.
+  const telesixDotOpacity = useTransform(scrollYProgress, [0, 1], [1, 1]);
+  // Once the globe starts zooming, freeze the dot's pulse / ping animations
+  // so it reads as a single steady blue dot during expansion.
+  const [zooming, setZooming] = useState(false);
   useMotionValueEvent(scrollYProgress, "change", (p) => {
-    const freeze = p > 0.43;
-    setRotateFrozen((cur) => (cur !== freeze ? freeze : cur));
+    const next = p > 0.43;
+    setZooming((cur) => (cur !== next ? next : cur));
   });
+  // Latitude arcs + traveling comets vanish AS SOON AS the expansion starts.
+  const arcsOpacity = useTransform(scrollYProgress, [0.43, 0.5], [1, 0]);
 
   /* --- Project cities once per frame --- */
   const projected = useMemo(() => {
     return CITIES.map((c) => {
-      const v = rotTilt(rotYaw(latLonToV3(c.lat, c.lon), yaw));
+      const v = rotPitch(rotYaw(latLonToV3(c.lat, c.lon), yaw), pitch);
       const p = project(v);
       return { ...c, ...p, visible: v.z > -0.05 };
     });
-  }, [yaw]);
+  }, [yaw, pitch]);
 
   /* --- Label de-overlap: if two active labels project close in screen
          space, nudge the second one down. --- */
@@ -195,10 +213,10 @@ export default function DottedGlobe({
   }, [active, projected]);
 
   const guru = useMemo(() => {
-    const v = rotTilt(rotYaw(latLonToV3(GURU.lat, GURU.lon), yaw));
+    const v = rotPitch(rotYaw(latLonToV3(GURU.lat, GURU.lon), yaw), pitch);
     const p = project(v);
     return { ...p, visible: v.z > -0.1 };
-  }, [yaw]);
+  }, [yaw, pitch]);
 
   /* Latitude band arcs — concentrated near the TOP of the sphere where the
      reference frames show the fire-dot comet trails. */
@@ -206,7 +224,11 @@ export default function DottedGlobe({
 
   return (
     <motion.div
-      style={{ scale: globeScale }}
+      style={{
+        scale: globeScale,
+        x: globeShiftX,
+        transformOrigin: "50% 50%",
+      }}
       className="relative aspect-square w-full max-w-[640px]"
     >
       {/* Atmospheric glow halo — brighter and wider so it stays visible
@@ -255,19 +277,28 @@ export default function DottedGlobe({
         <motion.circle cx={CX} cy={CY} r={R} fill="url(#sphereBody)" style={{ opacity: sphereOpacity }} />
 
         {/* Continent dots — all subtle at ~20% opacity, every 30th at ~60%
-            to give a sparse highlight sparkle across the map. Fade out as
-            the globe dissolves into the viewport star field. */}
+            to give a sparse highlight sparkle across the map. */}
         <motion.g style={{ opacity: landOpacity }}>
         {landDots.map((v, i) => {
-          const r = rotTilt(rotYaw(v, yaw));
+          const r = rotPitch(rotYaw(v, yaw), pitch);
           if (r.z < -0.05) return null;
           const { px, py } = project(r);
           const front = Math.max(0, r.z);
           const bright = i % 30 === 0;
-          const op = bright ? 0.6 * (0.6 + front * 0.4) : 0.2 * (0.6 + front * 0.4);
-          const rad = bright ? 0.9 + front * 0.4 : 0.7 + front * 0.3;
+          // Bolder weight — higher opacity on both bright + dim dots so the
+          // continents read stronger on the unexpanded globe.
+          const op = bright ? 1.0 * (0.6 + front * 0.4) : 0.55 * (0.6 + front * 0.4);
+          const rad = bright ? 0.55 + front * 0.25 : 0.4 + front * 0.2;
           return (
-            <circle key={i} cx={px} cy={py} r={rad} fill="#aed7ff" opacity={op} />
+            <rect
+              key={i}
+              x={px - rad}
+              y={py - rad}
+              width={rad * 2}
+              height={rad * 2}
+              fill="#aed7ff"
+              opacity={op}
+            />
           );
         })}
         </motion.g>
@@ -280,7 +311,7 @@ export default function DottedGlobe({
             const pts: { px: number; py: number; vis: boolean }[] = [];
             for (let i = 0; i <= steps; i++) {
               const lon = -180 + (i / steps) * 360;
-              const v = rotTilt(rotYaw(latLonToV3(latDeg, lon), yaw));
+              const v = rotPitch(rotYaw(latLonToV3(latDeg, lon), yaw), pitch);
               pts.push({ ...project(v), vis: v.z > -0.05 });
             }
             let d = "";
@@ -299,10 +330,17 @@ export default function DottedGlobe({
             const b = pts[(iI + 1) % pts.length];
             let comet: React.ReactNode = null;
             if (a && b && a.vis && b.vis) {
-              const cx = a.px + (b.px - a.px) * frac;
-              const cy = a.py + (b.py - a.py) * frac;
-              // Build a trail of segments BEHIND the comet with fading opacity
-              // so the motion reads clearly even when yaw is paused.
+              let cx = a.px + (b.px - a.px) * frac;
+              let cy = a.py + (b.py - a.py) * frac;
+              // In the last 30% of each comet's loop, blend its position
+              // toward Gurugram so ALL comets visually converge on the
+              // Telesix dot before resetting.
+              if (t > 0.7 && guru.visible) {
+                const pull = (t - 0.7) / 0.3;
+                cx = cx * (1 - pull) + guru.px * pull;
+                cy = cy * (1 - pull) + guru.py * pull;
+              }
+              // Build a trail of segments BEHIND the comet with fading opacity.
               const trailLen = 8;
               const segments: React.ReactNode[] = [];
               for (let s = 0; s < trailLen; s++) {
@@ -359,70 +397,85 @@ export default function DottedGlobe({
           ))}
         </motion.g>
 
-        {/* Focal cyan dot — one continent dot at Gurugram lights up as a
-            glowing blue dot once the globe has fully expanded. */}
-        {guru.visible && (
-          <>
-            <motion.circle
-              cx={guru.px}
-              cy={guru.py}
-              r="8"
-              fill="#6ed3ff"
-              filter="url(#cometGlow)"
-              style={{ opacity: focalCore }}
-              opacity={0.25}
-            />
-            <motion.circle
-              cx={guru.px}
-              cy={guru.py}
-              r="3"
-              fill="#9ee8ff"
-              filter="url(#cometGlow)"
-              style={{ opacity: focalCore }}
-            />
-          </>
-        )}
+        {/* NOTE: the former SVG focal-cyan-dot (two circles with cometGlow
+            filter) has been removed. The HTML <motion.div> Telesix dot
+            below is now the single blue dot — plain, no glow. */}
       </svg>
 
-      {/* TELESIX · GURUGRAM pill — anchored to Gurugram so its leading edge
-          overlaps into the globe, hides when it rotates to the back, and
-          fades out as the globe dissolves. */}
+      {/* TELESIX · GURUGRAM marker — a separate pulsing cyan dot sits
+          anchored at Gurugram, and the pill floats just to its right. The
+          whole marker hides when Gurugram rotates to the back of the globe
+          and fades as the globe dissolves. */}
       {guru.visible && (
-        <motion.div
-          style={{
-            opacity: cityUIOpacity,
-            left: `${((guru.px - 14) / 460) * 100}%`,
-            top: `${((guru.py - 8) / 460) * 100}%`,
-          }}
-          className="pointer-events-none absolute inline-flex items-center gap-2 rounded-full bg-brand-blue text-white text-[11px] tracking-wide px-2.5 py-1 shadow-[0_0_22px_rgba(30,119,255,0.6)] whitespace-nowrap"
-        >
-          <span className="relative inline-flex h-1.5 w-1.5 items-center justify-center">
-            <span className="absolute inline-flex h-full w-full rounded-full bg-brand-cyan opacity-70 animate-ping-dot" />
-            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-cyan animate-pulse-dot" />
-          </span>
-          TELESIX · GURUGRAM
-        </motion.div>
+        <>
+          {/* Cyan dot planted on Gurugram. Pulses + rings while the globe
+              is idle, but freezes into a steady blue dot once the zoom
+              begins — so during expansion the user sees ONE calm dot that
+              the globe zooms into. */}
+          <motion.div
+            style={{
+              opacity: telesixDotOpacity,
+              left: `${(guru.px / 460) * 100}%`,
+              top: `${(guru.py / 460) * 100}%`,
+            }}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+          >
+            <span className="relative inline-flex h-2 w-2 items-center justify-center">
+              {!zooming && (
+                <span className="absolute inline-flex h-full w-full rounded-full bg-brand-cyan opacity-70 animate-ping-dot" />
+              )}
+              {/* Dot itself: solid cyan with a subtle soft glow — matches
+                  the reference. Pulse runs while idle and freezes during
+                  zoom (dot stays steady and glowing). */}
+              <span
+                className={`relative inline-flex h-2 w-2 rounded-full bg-brand-cyan shadow-[0_0_6px_rgba(110,211,255,0.7)] ${
+                  zooming ? "" : "animate-pulse-dot"
+                }`}
+              />
+            </span>
+          </motion.div>
+          {/* Pill, floating just to the right of the dot — fades with the sphere. */}
+          <motion.div
+            style={{
+              opacity: telesixPillOpacity,
+              left: `${((guru.px + 10) / 460) * 100}%`,
+              top: `${((guru.py - 8) / 460) * 100}%`,
+            }}
+            className="pointer-events-none absolute inline-flex items-center rounded-full bg-brand-blue text-white text-[11px] tracking-wide px-2.5 py-1 shadow-[0_0_22px_rgba(30,119,255,0.6)] whitespace-nowrap"
+          >
+            TELESIX · GURUGRAM
+          </motion.div>
+        </>
       )}
 
       {/* Floating city labels — fade with the globe */}
       <motion.div style={{ opacity: cityUIOpacity }} className="absolute inset-0 pointer-events-none">
       <AnimatePresence>
-        {activeLabels.map((c) => (
-          <motion.div
-            key={c.name}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.22, ease: "easeOut" }}
-            className="pointer-events-none absolute rounded-full bg-white/[0.08] backdrop-blur-sm border border-white/15 text-white/85 text-[9.5px] tracking-wide px-2 py-0.5 whitespace-nowrap"
-            style={{
-              left: `${((c.px + 8) / 460) * 100}%`,
-              top: `${((c.labelY) / 460) * 100}%`,
-            }}
-          >
-            {c.label}
-          </motion.div>
-        ))}
+        {activeLabels.map((c) => {
+          // Cities on the right half of the globe get LEFT-flipped labels,
+          // otherwise a long pill like "New chat · Singapore" would extend
+          // past the sphere edge. `translate-x` flips the pill to the
+          // city's left.
+          const flipLeft = c.px > CX;
+          return (
+            <motion.div
+              key={c.name}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.22, ease: "easeOut" }}
+              className={`pointer-events-none absolute rounded-full bg-white/[0.08] backdrop-blur-sm border border-white/15 text-white/85 text-[9.5px] tracking-wide px-2 py-0.5 whitespace-nowrap ${
+                flipLeft ? "-translate-x-full" : ""
+              }`}
+              style={{
+                left: `${((c.px + (flipLeft ? -8 : 8)) / 460) * 100}%`,
+                top: `${((c.labelY) / 460) * 100}%`,
+              }}
+            >
+              {c.label}
+            </motion.div>
+          );
+        })}
       </AnimatePresence>
       </motion.div>
     </motion.div>

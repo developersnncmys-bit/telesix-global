@@ -9,14 +9,19 @@ export default function Hero() {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
 
-  // Phase 1 (scroll 0 → 0.43 = 9:00 → 9:50 PM): everything stays put, globe only
-  // rotates subtly. Phase 2 (0.43 → 1.0 = 9:50 → 10:55 PM): text drifts up/fades,
-  // background fades, globe-expand kicks in.
+  // Phase 1 (scroll 0 → 0.43 = 9:00 → 9:50 PM): everything stays put. Phase 2
+  // (0.43 → 1.0 = 9:50 → 10:55 PM): text drifts up/fades, background fades,
+  // and the globe zooms into Gurugram — its own continent dots + Telesix dot
+  // fill the screen (no flat-map takeover).
   const yText = useTransform(scrollYProgress, [0.43, 0.55], [0, -40]);
   // Hero text snaps out as soon as the expansion begins — a very short fade
   // so the user doesn't see it ghosted through the growing globe.
   const opacityText = useTransform(scrollYProgress, [0.42, 0.5], [1, 0]);
-  const bgOpacity = useTransform(scrollYProgress, [0.43, 0.75, 1], [1, 0.6, 0]);
+  // Faint world-map backdrop stays visible, fading late.
+  const bgOpacity = useTransform(scrollYProgress, [0.85, 0.95], [1, 0]);
+  // Brighter continent-dot overlay fades in ONLY at the very end so it
+  // doesn't flood the screen while the globe is still expanding.
+  const starOpacity = useTransform(scrollYProgress, [0.88, 0.98], [0, 1]);
 
   // Section bg stays mostly dark navy with only a very faint blue shift.
   const bgColor = useTransform(
@@ -24,20 +29,6 @@ export default function Hero() {
     [0.43, 0.65, 0.85],
     ["#040d26", "#051030", "#071536"],
   );
-
-  // Flat equirectangular world-map dots fade IN as the globe dissolves.
-  const flatMapOpacity = useTransform(scrollYProgress, [0.55, 0.78], [0, 1]);
-  // Flat map keeps zooming IN as the user keeps scrolling past the dissolve
-  // point — so the dots appear to magnify into the next scene.
-  const flatMapScale = useTransform(scrollYProgress, [0.55, 0.78, 1], [1.2, 1.4, 2.4]);
-  // Focal blue dot stays visible all the way through the end of the hero,
-  // only fading at the very last moment so the next section can take over.
-  const focalOpacity = useTransform(
-    scrollYProgress,
-    [0.72, 0.85, 0.99, 1],
-    [0, 1, 1, 0.9],
-  );
-
 
   return (
     <section
@@ -49,43 +40,26 @@ export default function Hero() {
       <div className="sticky top-0 h-screen w-full overflow-hidden">
         <motion.div style={{ backgroundColor: bgColor }} className="absolute inset-0" />
 
-        {/* Faint world map + dotted grid at rest — fade out as transition progresses */}
+        {/* Faint world-map backdrop — visible throughout; provides the
+            subtle continent-outline dots seen on the left in frames 1-5. */}
         <motion.div style={{ opacity: bgOpacity }} className="absolute inset-0">
           <WorldMapBackground className="absolute inset-0 w-full h-full" />
         </motion.div>
-
-        {/* Flat equirectangular world-map dots — fade IN as the globe
-            dissolves, keep zooming as scroll continues. */}
+        {/* Brighter continent-dot field — fades IN as the globe dissolves.
+            Same WorldMapBackground geometry but with higher opacity so the
+            dots read clearly, matching the scattered "continent dots" in
+            the reference end state (frame 4). */}
         <motion.div
-          style={{ opacity: flatMapOpacity }}
-          className="absolute inset-x-0 top-[96px] bottom-0 overflow-hidden"
+          style={{ opacity: starOpacity }}
+          className="absolute inset-0 pointer-events-none"
         >
-          <motion.div
-            style={{ scale: flatMapScale }}
-            className="absolute inset-0 origin-center"
-          >
-            <WorldMapBackground
-              className="absolute inset-0 w-full h-full"
-              dotOpacity={0.22}
-              dotRadius={0.6}
-              dotFill="#cde3ff"
-            />
-          </motion.div>
+          <WorldMapBackground
+            className="absolute inset-0 w-full h-full"
+            dotOpacity={0.03}
+            dotRadius={0.7}
+            dotFill="#6ed3ff"
+          />
         </motion.div>
-
-        {/* Focal cyan dot — one dot on the flat map lights up blue.
-            `initial opacity: 0` ensures that on first hydration (before the
-            scrollYProgress motion value has emitted its first frame) the dot
-            is invisible — otherwise on Vercel/production it briefly flashes
-            at viewport center while the globe is still at rest. */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          style={{ opacity: focalOpacity }}
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-        >
-          <div className="relative h-5 w-5 rounded-full bg-brand-cyan shadow-[0_0_40px_14px_rgba(110,211,255,0.55)]" />
-        </motion.div>
-
 
         {/* Hero content — pinned, drifts up and fades as transition begins */}
         <div className="relative h-full mx-auto max-w-[1200px] px-6 lg:px-10 pt-24 lg:pt-32 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">

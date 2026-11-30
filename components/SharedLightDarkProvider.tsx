@@ -37,9 +37,10 @@ export function SharedLightDarkProvider({
     offset: ["start start", "end start"],
   });
 
-  // Snap crossfade in a very short window right at the moment the first
-  // section's top crosses the viewport top. Everything happens together.
-  const SNAP: [number, number] = [0, 0.02];
+  // Crossfade window right at the moment the first section's top crosses the
+  // viewport top. Widened so the light → dark transition eases in gradually
+  // instead of snapping.
+  const SNAP: [number, number] = [0, 0.1];
 
   const bgColor = useTransform(scrollYProgress, SNAP, ["#e6edf8", "#040d26"]);
   const textStrong = useTransform(scrollYProgress, SNAP, ["#040d26", "#ffffff"]);

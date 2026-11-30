@@ -129,7 +129,10 @@ function chunkedSample(n: number, onDone: (dots: [number, number][]) => void): v
   const polys = extractPolygons();
   const out: [number, number][] = [];
   const phi = Math.PI * (3 - Math.sqrt(5));
-  const CHUNK = 500; // ~500 candidates per frame
+  // Larger chunk — the reduced total sample count (now ~2500) finishes in
+  // a single frame, so the globe's land dots are visible immediately on
+  // reload instead of trickling in over ~5 animation frames.
+  const CHUNK = 3000;
   let i = 0;
 
   const step = () => {
@@ -170,7 +173,9 @@ export function prefetchLandDots(n = 5000): void {
   }
 }
 
-/* Kick off as soon as this module is imported on the client. */
+/* Kick off as soon as this module is imported on the client.
+   Match the count actually used by <DottedGlobe/> so the first subscribe
+   call gets served from the warm cache immediately. */
 if (typeof window !== "undefined") {
-  prefetchLandDots(5000);
+  prefetchLandDots(2500);
 }

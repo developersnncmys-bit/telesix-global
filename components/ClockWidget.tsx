@@ -10,24 +10,45 @@ const BIG = 220;
 export default function ClockWidget() {
   const simT = useSimTime();
   // Smoothed display time: eases toward the scroll-driven sim time each
-  // frame, so a mouse-wheel tick that jumps the sim clock by many minutes
-  // plays back as each minute passing in sequence rather than a snap.
+  // frame ONLY while the Hero section is in the viewport. Hero's time range
+  // (9:00 → 11:00 PM over 320vh) means a single wheel-tick can jump several
+  // minutes — easing makes it tick smoothly. In every other section the
+  // display snaps to the sim time instantly so position-driven animations
+  // (e.g. FinalCTA's un-dock that lands exactly at 8:37) stay in sync.
   const simRef = useRef(simT);
   simRef.current = simT;
   const [t, setT] = useState(simT);
   useEffect(() => {
     let raf = 0;
     let current = simRef.current.getTime();
+    let inHero = true;
+    const checkHero = () => {
+      const hero = document.getElementById("top");
+      if (!hero) return;
+      const rect = hero.getBoundingClientRect();
+      inHero = rect.bottom > 0 && rect.top < window.innerHeight;
+    };
+    checkHero();
     const tick = () => {
       const target = simRef.current.getTime();
-      const diff = target - current;
-      // Ease ~15% per frame — ~300ms to catch up from a multi-minute jump.
-      current = Math.abs(diff) < 50 ? target : current + diff * 0.15;
+      if (inHero) {
+        const diff = target - current;
+        // Ease ~15% per frame — ~300ms to catch up from a multi-minute jump.
+        current = Math.abs(diff) < 50 ? target : current + diff * 0.15;
+      } else {
+        current = target;
+      }
       setT(new Date(current));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    window.addEventListener("scroll", checkHero, { passive: true });
+    window.addEventListener("resize", checkHero);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", checkHero);
+      window.removeEventListener("resize", checkHero);
+    };
   }, []);
   const [dark, setDark] = useState(true);
 
