@@ -197,13 +197,15 @@ export default function DottedGlobe({
       style={{ scale: globeScale }}
       className="relative aspect-square w-full max-w-[640px]"
     >
-      {/* Atmospheric glow halo — outside sphere edge, fades with sphere */}
+      {/* Atmospheric glow halo — brighter and wider so it stays visible
+          through the expansion phase (globe scales up ~5× and the halo
+          scales with it, which would otherwise dilute the glow). */}
       <motion.div
         style={{ opacity: haloOpacity }}
         className="pointer-events-none absolute inset-0"
       >
-        <div className="absolute inset-[-30%] rounded-full bg-[radial-gradient(circle_at_50%_50%,rgba(60,140,255,0.5)_0%,rgba(30,90,200,0.18)_40%,rgba(10,26,64,0)_62%)] blur-3xl" />
-        <div className="absolute inset-[-10%] rounded-full bg-[radial-gradient(circle_at_42%_38%,rgba(120,200,255,0.3)_0%,rgba(10,26,64,0)_55%)] blur-2xl" />
+        <div className="absolute inset-[-45%] rounded-full bg-[radial-gradient(circle_at_50%_50%,rgba(70,160,255,0.85)_0%,rgba(40,110,230,0.4)_28%,rgba(20,60,160,0.15)_55%,rgba(10,26,64,0)_72%)] blur-3xl" />
+        <div className="absolute inset-[-18%] rounded-full bg-[radial-gradient(circle_at_42%_38%,rgba(140,210,255,0.55)_0%,rgba(60,140,255,0.2)_35%,rgba(10,26,64,0)_60%)] blur-2xl" />
       </motion.div>
 
       <svg viewBox="0 0 460 460" className="relative h-full w-full">

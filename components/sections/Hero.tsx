@@ -12,8 +12,10 @@ export default function Hero() {
   // Phase 1 (scroll 0 → 0.43 = 9:00 → 9:50 PM): everything stays put, globe only
   // rotates subtly. Phase 2 (0.43 → 1.0 = 9:50 → 10:55 PM): text drifts up/fades,
   // background fades, globe-expand kicks in.
-  const yText = useTransform(scrollYProgress, [0.43, 0.9], [0, -60]);
-  const opacityText = useTransform(scrollYProgress, [0.43, 0.75], [1, 0]);
+  const yText = useTransform(scrollYProgress, [0.43, 0.55], [0, -40]);
+  // Hero text snaps out as soon as the expansion begins — a very short fade
+  // so the user doesn't see it ghosted through the growing globe.
+  const opacityText = useTransform(scrollYProgress, [0.42, 0.5], [1, 0]);
   const bgOpacity = useTransform(scrollYProgress, [0.43, 0.75, 1], [1, 0.6, 0]);
 
   // Section bg stays mostly dark navy with only a very faint blue shift.

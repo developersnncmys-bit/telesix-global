@@ -15,12 +15,10 @@ export default function ClockWidget() {
   const dockY = useMotionValue(0);
   const dockScale = useMotionValue(1);
 
-  // Spring on all transforms so the clock cleanly animates between
-  // docked and un-docked states (center ↔ top-right corner) when the
-  // target value switches at pin release.
-  const sx = useSpring(dockX, { stiffness: 320, damping: 36, mass: 0.35 });
-  const sy = useSpring(dockY, { stiffness: 320, damping: 36, mass: 0.35 });
-  const sScale = useSpring(dockScale, { stiffness: 320, damping: 36, mass: 0.35 });
+  // Only scale is spring-smoothed. x/y track scroll DIRECTLY — a spring
+  // on position causes visible lag when the user scrolls past the section
+  // fast: the clock trails behind and settles at a wrong spot.
+  const sScale = useSpring(dockScale, { stiffness: 400, damping: 40, mass: 0.3 });
 
   useEffect(() => {
     let raf = 0;
@@ -75,20 +73,34 @@ export default function ClockWidget() {
         xOffset = (dockCenterX - widgetCenterX) * t;
         yOffset = (dockCenterY - widgetCenterY) * t;
         scale = 1 + (BIG / SMALL - 1) * t;
-      } else if (rect.bottom >= vh * 0.8) {
-        // Pin phase + content-clearing phase: clock stays docked at center.
-        // (rect.bottom goes from vh at pin release down to 0.8vh while the
-        // content slides up and fades out — 20vh of scroll.)
+      } else if (rect.bottom >= vh * 0.9) {
+        // Pin + content-clearing phase (10vh of scroll): clock stays docked
+        // at center while the text fades out.
         xOffset = dockCenterX - widgetCenterX;
         yOffset = dockCenterY - widgetCenterY;
         scale = BIG / SMALL;
-      } else if (rect.bottom >= 0) {
-        // Un-dock: clock glides from center → top-right AND shrinks to small,
-        // across 80vh of scroll. Sim time ticks 8:11 → 8:37 PM during this.
-        const t = (vh * 0.8 - rect.bottom) / (vh * 0.8);
+      } else if (rect.bottom >= vh * 0.8) {
+        // Rise + shrink phase (10vh of scroll). Still at center X. The clock
+        // scales BIG → 1 AND rises from dockCenterY → widgetCenterY, so ALL
+        // the vertical motion is done here BEFORE the horizontal slide.
+        const tr = (vh * 0.9 - rect.bottom) / (vh * 0.1);
+        xOffset = dockCenterX - widgetCenterX;
+        yOffset = (dockCenterY - widgetCenterY) * (1 - tr);
+        scale = BIG / SMALL - (BIG / SMALL - 1) * tr;
+      } else if (rect.bottom >= vh * 0.6) {
+        // Horizontal slide (20vh of scroll). Clock at natural size, moves
+        // STRICTLY right from dockCenterX → widgetCenterX. yOffset is pinned
+        // to 0. Ends at rect.bottom = 0.6vh — the SAME scroll point where
+        // the 44:11→44:37 time marker reaches its end, so the clock lands
+        // at top-right exactly when the time hits 8:37.
+        const t = (vh * 0.8 - rect.bottom) / (vh * 0.2);
         xOffset = (dockCenterX - widgetCenterX) * (1 - t);
-        yOffset = (dockCenterY - widgetCenterY) * (1 - t);
-        scale = BIG / SMALL - (BIG / SMALL - 1) * t;
+        yOffset = 0;
+        scale = 1;
+      } else if (rect.bottom >= 0) {
+        // Clamp zone: clock sits at natural top-right for the remaining
+        // scroll before the footer appears.
+        xOffset = 0; yOffset = 0; scale = 1;
       } else {
         // Past FinalCTA: clock fully settled at natural top-right
         xOffset = 0; yOffset = 0; scale = 1;
@@ -116,7 +128,11 @@ export default function ClockWidget() {
   const h12 = ((t.getHours() + 11) % 12) + 1;
   const mm = t.getMinutes().toString().padStart(2, "0");
   const ampm = t.getHours() >= 12 ? "PM" : "AM";
-  const minuteAngle = (t.getMinutes() / 60) * 360;
+  // Hour-hand angle (like a real analog clock): the hour position with the
+  // minute's fractional contribution — e.g. at 7:30 the dot sits half-way
+  // between the 7 and 8 marks on the dial.
+  const hourFraction = (t.getHours() % 12) + t.getMinutes() / 60;
+  const minuteAngle = (hourFraction / 12) * 360;
 
   const guru = new Date(t.getTime() + 10.5 * 3600_000);
   const gh = ((guru.getHours() + 11) % 12) + 1;
@@ -128,15 +144,17 @@ export default function ClockWidget() {
   const textColor = dark ? "text-white" : "text-navy-950";
   const subColor = dark ? "text-white/55" : "text-navy-950/65";
 
+  // Position the sweep dot right on the main dial ring (r = 42) so it reads
+  // as "the current-minute indicator sitting on the clock face".
   const a = (minuteAngle * Math.PI) / 180 - Math.PI / 2;
-  const sxDot = 50 + Math.cos(a) * 44;
-  const syDot = 50 + Math.sin(a) * 44;
+  const sxDot = 50 + Math.cos(a) * 42;
+  const syDot = 50 + Math.sin(a) * 42;
 
   return (
     <motion.div
       style={{
-        x: sx,
-        y: sy,
+        x: dockX,
+        y: dockY,
         scale: sScale,
         transformOrigin: "50% 50px",
       }}

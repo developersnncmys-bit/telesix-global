@@ -12,12 +12,13 @@ export default function FinalCTA() {
   //   1.0 = section fully scrolled past (bottom at viewport top)
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
 
-  // Content visible and PARKED during pin (progress 0 → 0.5). Right after pin
-  // releases, content slides UP and fades OUT quickly (0.5 → 0.6 = ~20vh of
-  // scroll) so it's gone before the clock starts moving to the right. This
-  // avoids any path crossing between clock and content.
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.05, 0.55, 0.6], [0, 1, 1, 0]);
-  const contentY = useTransform(scrollYProgress, [0, 0.05, 0.5, 0.6], [30, 0, 0, -600]);
+  // Content fades in at section entry and then stays visible. No forced
+  // slide-up: the sticky release naturally carries the content up with the
+  // section — so the text is "coming up" at the same time the clock slides
+  // right. They end up X-separated (text centered, clock top-right), so no
+  // visual overlap even while both are moving.
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.05], [0, 1]);
+  const contentY = useTransform(scrollYProgress, [0, 0.05], [30, 0]);
 
   return (
     <section
@@ -37,16 +38,34 @@ export default function FinalCTA() {
         style={{ height: "100vh" }}
         aria-hidden
       />
+      {/* Marker 2 height is 40vh (not 100vh) so the time range completes
+          within the user's reachable scroll. Footer is shorter than a
+          viewport, so the last ~vh of the section is unreachable. Keeping
+          marker 2 compact lets 8:37 actually land, and clamps to 8:37 for
+          the post-marker scroll until the footer appears. */}
       <div
         data-tstart="44:11"
         data-tend="44:37"
         className="absolute left-0 w-full pointer-events-none"
-        style={{ top: "100vh", height: "100vh" }}
+        style={{ top: "100vh", height: "40vh" }}
         aria-hidden
       />
 
       <div className="sticky top-0 h-screen w-full overflow-hidden">
         <WorldMapBackground className="absolute inset-0 w-full h-full" />
+        <div
+          className="pointer-events-none absolute left-1/2 w-[320px] h-[320px] -translate-x-1/2 -translate-y-1/2"
+          style={{ top: "calc(18vh + 130px)" }}
+          aria-hidden
+        >
+          {[0, 1, 2, 3].map((d) => (
+            <span
+              key={d}
+              className="ring-emit absolute left-1/2 top-1/2 h-full w-full rounded-full border border-brand-cyan/40"
+              style={{ animationDelay: `${d}s` }}
+            />
+          ))}
+        </div>
         <div className="relative h-full flex flex-col items-center mx-auto max-w-[900px] px-6 text-center pt-[18vh]">
           {/* The ClockWidget flies in from the top-right and docks at this slot. */}
           <div id="enquiry-clock-slot" className="relative h-[260px] w-[220px] mb-10" />

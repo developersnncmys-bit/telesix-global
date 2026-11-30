@@ -2,6 +2,7 @@ import Nav from "@/components/Nav";
 import ClockWidget from "@/components/ClockWidget";
 import { SimTimeProvider } from "@/components/SimTimeContext";
 import TimelineController from "@/components/TimelineController";
+import { SharedLightDarkProvider } from "@/components/SharedLightDarkProvider";
 import Hero from "@/components/sections/Hero";
 import CustomerNeedsHelp from "@/components/sections/CustomerNeedsHelp";
 import NeedsAPerson from "@/components/sections/NeedsAPerson";
@@ -36,8 +37,13 @@ export default function Page() {
         <div data-tstart="34:20" data-tend="37:00"><WhyBrands /></div>
         <div data-tstart="37:00" data-tend="38:30"><Testimonials /></div>
         <div data-tstart="38:30" data-tend="40:00"><Industries /></div>
-        <div data-tstart="40:00" data-tend="41:30"><Insights /></div>
-        <div data-tstart="41:30" data-tend="43:00"><FAQ /></div>
+        {/* Insights + FAQ share a single synchronized background: light while
+            Insights is being read, both snap to dark the instant Insights' top
+            crosses the viewport top. */}
+        <SharedLightDarkProvider>
+          <div data-tstart="40:00" data-tend="41:30"><Insights /></div>
+          <div data-tstart="41:30" data-tend="43:00"><FAQ /></div>
+        </SharedLightDarkProvider>
         {/* FinalCTA contains its own data-tstart markers that split its 200vh
             scroll into pin phase (7:00 → 8:11 PM) and un-dock phase (8:11 →
             8:37 PM). Footer just inherits the clamped 8:37 PM from the last

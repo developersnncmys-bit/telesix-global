@@ -42,6 +42,9 @@ export default function MorningReport() {
   );
   const darkDotsOpacity = useTransform(scrollYProgress, [0, 0.35, 0.55], [0.7, 0.4, 0]);
   const lightDotsOpacity = useTransform(scrollYProgress, [0.4, 0.6, 1], [0, 0.4, 0.7]);
+  // Soft cyan/blue halo glow — strongest while the background is dark navy,
+  // fades out as the background transitions to light.
+  const haloOpacity = useTransform(scrollYProgress, [0, 0.15, 0.4, 0.55], [0.9, 1, 0.5, 0]);
 
   // Content enters quickly at scroll start so the clock reads ~6:09 AM when
   // the user first sees it (not ~6:24). Animations compressed to the first ~6%.
@@ -86,6 +89,14 @@ export default function MorningReport() {
       <div className="sticky top-0 h-screen w-full overflow-hidden">
         {/* Animated background */}
         <motion.div style={{ backgroundColor: bgColor }} className="absolute inset-0" />
+        {/* Soft radial halo glow — brightest in dark phase, fades to light phase */}
+        <motion.div
+          style={{ opacity: haloOpacity }}
+          className="absolute inset-0 pointer-events-none"
+        >
+          <div className="absolute inset-[-20%] bg-[radial-gradient(circle_at_50%_30%,rgba(60,140,255,0.28),rgba(30,80,200,0.1)_40%,rgba(10,26,64,0)_65%)] blur-3xl" />
+          <div className="absolute inset-[-10%] bg-[radial-gradient(circle_at_50%_45%,rgba(100,180,255,0.12),rgba(10,26,64,0)_55%)] blur-2xl" />
+        </motion.div>
         <motion.div style={{ opacity: darkDotsOpacity }} className="absolute inset-0">
           <WorldMapBackground className="absolute inset-0 w-full h-full" />
         </motion.div>

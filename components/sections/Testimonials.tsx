@@ -27,7 +27,7 @@ export default function Testimonials() {
   return (
     <section className="relative bg-light-bg py-24">
       <WorldMapBackground className="absolute inset-0 w-full h-full" dotFill="#0a1a40" dotOpacity={0.045} />
-      <div className="relative mx-auto max-w-[1360px] px-6 lg:px-10">
+      <div className="relative mx-auto max-w-[1280px] px-6 lg:px-10">
         <div className="flex items-end justify-between mb-10">
           <h2 className="headline text-[40px] md:text-[56px] text-navy-950">
             What clients<br /><span className="text-brand-blue/80 font-light">wake up to.</span>
