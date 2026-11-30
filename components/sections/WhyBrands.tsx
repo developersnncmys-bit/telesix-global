@@ -38,7 +38,7 @@ const points = [
 export default function WhyBrands() {
   return (
     <section className="relative bg-light-bg overflow-hidden py-28">
-      <WorldMapBackground className="absolute inset-0 w-full h-full" dotFill="#0a1a40" dotOpacity={0.03} />
+      <WorldMapBackground className="absolute inset-0 w-full h-full" dotFill="#0a1a40" dotOpacity={0.045} />
       <div className="relative mx-auto max-w-[1360px] px-6 lg:px-10">
         <div className="flex items-end justify-between">
           <h2 className="headline text-[44px] md:text-[64px] text-navy-950">

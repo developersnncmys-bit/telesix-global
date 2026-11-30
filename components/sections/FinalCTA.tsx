@@ -12,11 +12,12 @@ export default function FinalCTA() {
   //   1.0 = section fully scrolled past (bottom at viewport top)
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
 
-  // Content visible and PARKED at its natural y during the pin phase.
-  // Only after the pin release (progress > 0.5) does it slide UP to clear the
-  // clock's path while the clock un-docks to the right.
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.05], [0, 1]);
-  const contentY = useTransform(scrollYProgress, [0, 0.05, 0.5, 1], [30, 0, 0, -600]);
+  // Content visible and PARKED during pin (progress 0 → 0.5). Right after pin
+  // releases, content slides UP and fades OUT quickly (0.5 → 0.6 = ~20vh of
+  // scroll) so it's gone before the clock starts moving to the right. This
+  // avoids any path crossing between clock and content.
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.05, 0.55, 0.6], [0, 1, 1, 0]);
+  const contentY = useTransform(scrollYProgress, [0, 0.05, 0.5, 0.6], [30, 0, 0, -600]);
 
   return (
     <section

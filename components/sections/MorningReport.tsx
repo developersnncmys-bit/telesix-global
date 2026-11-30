@@ -48,6 +48,24 @@ export default function MorningReport() {
   const headOpacity = useTransform(scrollYProgress, [0, 0.04, 0.85, 0.95], [0, 1, 1, 0]);
   const headY = useTransform(scrollYProgress, [0, 0.04], [20, 0]);
 
+  // Heading text colours crossfade with the background so they stay readable
+  // the whole way through: WHITE on the dark-navy start, NAVY on the light end.
+  const headColor = useTransform(
+    scrollYProgress,
+    [0, 0.2, 0.55, 1],
+    ["#ffffff", "#e6edf8", "#1a2a52", "#040d26"],
+  );
+  const headAccentColor = useTransform(
+    scrollYProgress,
+    [0, 0.2, 0.55, 1],
+    ["#8fb6ff", "#8fb6ff", "#4788f0", "#1e77ff"],
+  );
+  const eyebrowColor = useTransform(
+    scrollYProgress,
+    [0, 0.2, 0.55, 1],
+    ["rgba(255,255,255,0.55)", "rgba(230,237,248,0.55)", "rgba(26,42,82,0.55)", "rgba(4,13,38,0.55)"],
+  );
+
   // Laptop rises quickly, holds through the long dashboard reveal, then lifts
   // out in the final 4% of scroll (after the chart is fully populated).
   const laptopY = useTransform(
@@ -72,7 +90,7 @@ export default function MorningReport() {
           <WorldMapBackground className="absolute inset-0 w-full h-full" />
         </motion.div>
         <motion.div style={{ opacity: lightDotsOpacity }} className="absolute inset-0">
-          <WorldMapBackground className="absolute inset-0 w-full h-full" dotFill="#0a1a40" dotOpacity={0.04} />
+          <WorldMapBackground className="absolute inset-0 w-full h-full" dotFill="#0a1a40" dotOpacity={0.055} />
         </motion.div>
 
         {/* Heading pinned at top, fades in with the background lightening */}
@@ -80,12 +98,22 @@ export default function MorningReport() {
           style={{ opacity: headOpacity, y: headY }}
           className="absolute inset-x-0 top-[12vh] text-center px-6"
         >
-          <div className="text-eyebrow-dark mb-2">New York · {nyHour12}:{nyMm} {nyAmPm}</div>
-          <h2 className="headline text-[42px] md:text-[64px] text-navy-950">
+          <motion.div
+            style={{ color: eyebrowColor }}
+            className="uppercase tracking-[0.22em] text-[11px] font-medium mb-2"
+          >
+            New York · {nyHour12}:{nyMm} {nyAmPm}
+          </motion.div>
+          <motion.h2
+            style={{ color: headColor }}
+            className="headline text-[42px] md:text-[64px]"
+          >
             Your morning starts with a report,
             <br />
-            <span className="text-brand-blue/80 font-light">not a backlog.</span>
-          </h2>
+            <motion.span style={{ color: headAccentColor }} className="font-light">
+              not a backlog.
+            </motion.span>
+          </motion.h2>
         </motion.div>
 
         {/* Laptop — absolute, slides up from the bottom with 3D tilt */}

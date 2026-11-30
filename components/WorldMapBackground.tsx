@@ -40,7 +40,7 @@ function ensureDots(): void {
 
 export default function WorldMapBackground({
   className = "",
-  dotOpacity = 0.035,
+  dotOpacity = 0.05,
   dotRadius = 1.1,
   dotFill = "#6ed3ff",
 }: {

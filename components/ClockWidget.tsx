@@ -61,9 +61,6 @@ export default function ClockWidget() {
       // Full docked center position (big, centered horizontally)
       const dockCenterX = vw / 2;
       const dockCenterY = vh * 0.18 + BIG / 2 + 8;
-      // Phase-A "slide to right" target — big clock right-aligned but still
-      // fully in the viewport. Vertical stays at dock Y.
-      const phaseARightX = vw - 40 - BIG / 2;
 
       let xOffset: number;
       let yOffset: number;
@@ -78,33 +75,20 @@ export default function ClockWidget() {
         xOffset = (dockCenterX - widgetCenterX) * t;
         yOffset = (dockCenterY - widgetCenterY) * t;
         scale = 1 + (BIG / SMALL - 1) * t;
-      } else if (rect.bottom >= vh) {
-        // Pin phase: clock locked at center, time ticks to 8:11
+      } else if (rect.bottom >= vh * 0.8) {
+        // Pin phase + content-clearing phase: clock stays docked at center.
+        // (rect.bottom goes from vh at pin release down to 0.8vh while the
+        // content slides up and fades out — 20vh of scroll.)
         xOffset = dockCenterX - widgetCenterX;
         yOffset = dockCenterY - widgetCenterY;
         scale = BIG / SMALL;
       } else if (rect.bottom >= 0) {
-        // Post-pin: two-phase un-dock across 100vh while time ticks 8:11 → 8:37
-        const postPinT = (vh - rect.bottom) / vh; // 0 → 1
-        if (postPinT <= 0.4) {
-          // Phase A (first 40vh): clock slides RIGHT while still BIG;
-          // content simultaneously slides UP so they never cross paths.
-          const t = postPinT / 0.4;
-          const startX = dockCenterX - widgetCenterX;
-          const endX = phaseARightX - widgetCenterX;
-          xOffset = startX + (endX - startX) * t;
-          yOffset = dockCenterY - widgetCenterY; // unchanged
-          scale = BIG / SMALL; // still big
-        } else {
-          // Phase B (next 60vh): shrink to small and settle up into the
-          // natural top-right corner while time keeps ticking to 8:37.
-          const t = (postPinT - 0.4) / 0.6;
-          const startX = phaseARightX - widgetCenterX;
-          const startY = dockCenterY - widgetCenterY;
-          xOffset = startX * (1 - t);
-          yOffset = startY * (1 - t);
-          scale = BIG / SMALL - (BIG / SMALL - 1) * t;
-        }
+        // Un-dock: clock glides from center → top-right AND shrinks to small,
+        // across 80vh of scroll. Sim time ticks 8:11 → 8:37 PM during this.
+        const t = (vh * 0.8 - rect.bottom) / (vh * 0.8);
+        xOffset = (dockCenterX - widgetCenterX) * (1 - t);
+        yOffset = (dockCenterY - widgetCenterY) * (1 - t);
+        scale = BIG / SMALL - (BIG / SMALL - 1) * t;
       } else {
         // Past FinalCTA: clock fully settled at natural top-right
         xOffset = 0; yOffset = 0; scale = 1;
@@ -150,21 +134,48 @@ export default function ClockWidget() {
 
   return (
     <motion.div
-      style={{ x: sx, y: sy, scale: sScale }}
-      className="fixed top-24 right-10 z-30 flex flex-col items-center pointer-events-none select-none origin-center"
+      style={{
+        x: sx,
+        y: sy,
+        scale: sScale,
+        transformOrigin: "50% 50px",
+      }}
+      className="fixed top-24 right-10 z-30 flex flex-col items-center pointer-events-none select-none"
     >
       <div className="relative h-[100px] w-[100px]">
         <svg viewBox="0 0 100 100" className="h-full w-full">
-          <circle cx="50" cy="50" r="46" fill="none" stroke={ringStroke} strokeWidth="0.6" opacity="0.4" />
-          <circle cx="50" cy="50" r="44" fill="none" stroke={ringStroke} strokeWidth="1" />
+          {/* Decorative outer concentric rings — faint */}
+          <circle cx="50" cy="50" r="48" fill="none" stroke={ringStroke} strokeWidth="0.4" opacity="0.25" />
+          <circle cx="50" cy="50" r="46" fill="none" stroke={ringStroke} strokeWidth="0.5" opacity="0.4" />
+          {/* Main dial ring */}
+          <circle cx="50" cy="50" r="42" fill="none" stroke={ringStroke} strokeWidth="1" />
+          {/* 12 hour tick marks — cardinals (12/3/6/9) are longer & bolder,
+              other hours are short & subtle. */}
           {Array.from({ length: 12 }).map((_, i) => {
             const ta = (i / 12) * Math.PI * 2 - Math.PI / 2;
-            const x1 = 50 + Math.cos(ta) * 42;
-            const y1 = 50 + Math.sin(ta) * 42;
-            const x2 = 50 + Math.cos(ta) * 37;
-            const y2 = 50 + Math.sin(ta) * 37;
-            return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={tickStroke} strokeWidth="1" strokeLinecap="round" />;
+            const isCardinal = i % 3 === 0; // 0 = 12, 3 = 3 o'clock, 6 = 6, 9 = 9
+            const innerR = isCardinal ? 32 : 37;
+            const strokeW = isCardinal ? 1.6 : 0.9;
+            const op = isCardinal ? 1 : 0.9;
+            const x1 = 50 + Math.cos(ta) * 40;
+            const y1 = 50 + Math.sin(ta) * 40;
+            const x2 = 50 + Math.cos(ta) * innerR;
+            const y2 = 50 + Math.sin(ta) * innerR;
+            return (
+              <line
+                key={`h${i}`}
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                stroke={tickStroke}
+                strokeWidth={strokeW}
+                strokeLinecap="round"
+                opacity={op}
+              />
+            );
           })}
+          {/* Sweep dot */}
           <circle cx={sxDot} cy={syDot} r="5" fill={dark ? "#6ed3ff" : "#1e77ff"} opacity="0.3" />
           <circle cx={sxDot} cy={syDot} r="2" fill="#ffffff" style={{ filter: "drop-shadow(0 0 6px rgba(255,255,255,0.95))" }} />
         </svg>

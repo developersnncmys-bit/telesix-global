@@ -36,7 +36,7 @@ export default function EverythingOneTeam() {
         className="w-full flex items-center overflow-hidden bg-light-bg"
         style={{ position: "sticky", top: 0, height: "100vh" }}
       >
-        <WorldMapBackground className="absolute inset-0 w-full h-full" dotFill="#0a1a40" dotOpacity={0.03} />
+        <WorldMapBackground className="absolute inset-0 w-full h-full" dotFill="#0a1a40" dotOpacity={0.045} />
         <div className="relative mx-auto max-w-[1280px] px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start w-full">
           <div className="lg:col-span-5 lg:pt-16">
             <div className="text-eyebrow-dark mb-3">New York · {nyHour12}:{nyMm} {nyAmPm}</div>

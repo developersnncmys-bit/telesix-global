@@ -20,7 +20,7 @@ const industries: Industry[] = [
 export default function Industries() {
   return (
     <section className="relative bg-light-bg py-24">
-      <WorldMapBackground className="absolute inset-0 w-full h-full" dotFill="#0a1a40" dotOpacity={0.03} />
+      <WorldMapBackground className="absolute inset-0 w-full h-full" dotFill="#0a1a40" dotOpacity={0.045} />
       <div className="relative mx-auto max-w-[1360px] px-6 lg:px-10">
         <h2 className="headline text-[40px] md:text-[56px] text-navy-950">
           Built for the industries <span className="text-brand-blue/80 font-light">that never close.</span>

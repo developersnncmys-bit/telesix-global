@@ -28,7 +28,7 @@ export default function Insights() {
     <section ref={ref} className="relative py-24">
       <motion.div style={{ backgroundColor: bgColor }} className="absolute inset-0" />
       <motion.div style={{ opacity: dotsLightOpacity }} className="absolute inset-0">
-        <WorldMapBackground className="absolute inset-0 w-full h-full" dotFill="#0a1a40" dotOpacity={0.03} />
+        <WorldMapBackground className="absolute inset-0 w-full h-full" dotFill="#0a1a40" dotOpacity={0.045} />
       </motion.div>
       <motion.div style={{ opacity: dotsDarkOpacity }} className="absolute inset-0">
         <WorldMapBackground className="absolute inset-0 w-full h-full" />

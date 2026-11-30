@@ -120,19 +120,57 @@ export function subscribeLandDots(n: number, fn: Listener): () => void {
 }
 
 let _scheduled = false;
-export function prefetchLandDots(n = 6500): void {
-  if (_cached || _scheduled) return;
-  _scheduled = true;
-  // Defer to a macrotask so initial hydration isn't blocked.
-  setTimeout(() => {
-    const pts = fibonacciLandDots(n);
-    _listeners.forEach((fn) => fn(pts));
-    _listeners.clear();
-  }, 0);
+
+/* Chunked Fibonacci sampler — spreads the ~2.6M ray-cast operations across
+   several animation frames instead of a single blocking call. This way no
+   single frame takes more than ~12ms, so hydration, animations, and scroll
+   all stay smooth on Vercel production too. */
+function chunkedSample(n: number, onDone: (dots: [number, number][]) => void): void {
+  const polys = extractPolygons();
+  const out: [number, number][] = [];
+  const phi = Math.PI * (3 - Math.sqrt(5));
+  const CHUNK = 500; // ~500 candidates per frame
+  let i = 0;
+
+  const step = () => {
+    const end = Math.min(n, i + CHUNK);
+    for (; i < end; i++) {
+      const y = 1 - (i / (n - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const theta = phi * i;
+      const x = Math.cos(theta) * r;
+      const z = Math.sin(theta) * r;
+      const lat = (Math.asin(y) * 180) / Math.PI;
+      const lon = (Math.atan2(z, x) * 180) / Math.PI;
+      if (isLand(lat, lon, polys)) out.push([lat, lon]);
+    }
+    if (i < n) {
+      requestAnimationFrame(step);
+    } else {
+      _cached = out;
+      onDone(out);
+    }
+  };
+  requestAnimationFrame(step);
 }
 
-/* Kick it off as soon as this module is imported (in the client bundle)
-   so by the time <DottedGlobe/> mounts the heavy work is already done. */
+export function prefetchLandDots(n = 5000): void {
+  if (_cached || _scheduled) return;
+  _scheduled = true;
+  const notify = (pts: [number, number][]) => {
+    _listeners.forEach((fn) => fn(pts));
+    _listeners.clear();
+  };
+  // Defer the first chunk slightly so hydration isn't contended.
+  const kick = () => chunkedSample(n, notify);
+  if (typeof requestIdleCallback === "function") {
+    requestIdleCallback(kick, { timeout: 300 });
+  } else {
+    setTimeout(kick, 0);
+  }
+}
+
+/* Kick off as soon as this module is imported on the client. */
 if (typeof window !== "undefined") {
-  prefetchLandDots(6500);
+  prefetchLandDots(5000);
 }
