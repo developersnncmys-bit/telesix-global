@@ -94,8 +94,8 @@ export default function MorningReport() {
           style={{ opacity: haloOpacity }}
           className="absolute inset-0 pointer-events-none"
         >
-          <div className="absolute inset-[-20%] bg-[radial-gradient(circle_at_50%_30%,rgba(60,140,255,0.28),rgba(30,80,200,0.1)_40%,rgba(10,26,64,0)_65%)] blur-3xl" />
-          <div className="absolute inset-[-10%] bg-[radial-gradient(circle_at_50%_45%,rgba(100,180,255,0.12),rgba(10,26,64,0)_55%)] blur-2xl" />
+          <div className="absolute inset-[-20%] bg-[radial-gradient(circle_at_50%_30%,rgba(60,140,255,0.15),rgba(30,80,200,0.05)_40%,rgba(10,26,64,0)_65%)] blur-3xl" />
+          <div className="absolute inset-[-10%] bg-[radial-gradient(circle_at_50%_45%,rgba(100,180,255,0.06),rgba(10,26,64,0)_55%)] blur-2xl" />
         </motion.div>
         <motion.div style={{ opacity: darkDotsOpacity }} className="absolute inset-0">
           <WorldMapBackground className="absolute inset-0 w-full h-full" />

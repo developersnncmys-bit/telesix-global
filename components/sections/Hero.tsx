@@ -73,8 +73,13 @@ export default function Hero() {
           </motion.div>
         </motion.div>
 
-        {/* Focal cyan dot — one dot on the flat map lights up blue */}
+        {/* Focal cyan dot — one dot on the flat map lights up blue.
+            `initial opacity: 0` ensures that on first hydration (before the
+            scrollYProgress motion value has emitted its first frame) the dot
+            is invisible — otherwise on Vercel/production it briefly flashes
+            at viewport center while the globe is still at rest. */}
         <motion.div
+          initial={{ opacity: 0 }}
           style={{ opacity: focalOpacity }}
           className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
         >

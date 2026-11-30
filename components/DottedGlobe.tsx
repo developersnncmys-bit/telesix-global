@@ -204,8 +204,8 @@ export default function DottedGlobe({
         style={{ opacity: haloOpacity }}
         className="pointer-events-none absolute inset-0"
       >
-        <div className="absolute inset-[-45%] rounded-full bg-[radial-gradient(circle_at_50%_50%,rgba(70,160,255,0.85)_0%,rgba(40,110,230,0.4)_28%,rgba(20,60,160,0.15)_55%,rgba(10,26,64,0)_72%)] blur-3xl" />
-        <div className="absolute inset-[-18%] rounded-full bg-[radial-gradient(circle_at_42%_38%,rgba(140,210,255,0.55)_0%,rgba(60,140,255,0.2)_35%,rgba(10,26,64,0)_60%)] blur-2xl" />
+        <div className="absolute inset-[-45%] rounded-full bg-[radial-gradient(circle_at_50%_50%,rgba(70,160,255,0.6)_0%,rgba(40,110,230,0.28)_28%,rgba(20,60,160,0.1)_55%,rgba(10,26,64,0)_72%)] blur-3xl" />
+        <div className="absolute inset-[-18%] rounded-full bg-[radial-gradient(circle_at_42%_38%,rgba(140,210,255,0.38)_0%,rgba(60,140,255,0.14)_35%,rgba(10,26,64,0)_60%)] blur-2xl" />
       </motion.div>
 
       <svg viewBox="0 0 460 460" className="relative h-full w-full">
