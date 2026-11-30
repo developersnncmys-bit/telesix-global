@@ -39,7 +39,7 @@ export function SharedLightDarkProvider({
 
   // Snap crossfade in a very short window right at the moment the first
   // section's top crosses the viewport top. Everything happens together.
-  const SNAP = [0, 0.02] as const;
+  const SNAP: [number, number] = [0, 0.02];
 
   const bgColor = useTransform(scrollYProgress, SNAP, ["#e6edf8", "#040d26"]);
   const textStrong = useTransform(scrollYProgress, SNAP, ["#040d26", "#ffffff"]);
@@ -63,14 +63,13 @@ export function SharedLightDarkProvider({
 
   return (
     <SharedLightDarkContext.Provider value={value}>
-      <div ref={ref} className="relative">
-        {/* Single shared background layer that sits BEHIND all child sections */}
-        <motion.div
-          style={{ backgroundColor: bgColor }}
-          className="absolute inset-0 -z-10"
-        />
+      <motion.div
+        ref={ref}
+        style={{ backgroundColor: bgColor }}
+        className="relative isolate"
+      >
         {children}
-      </div>
+      </motion.div>
     </SharedLightDarkContext.Provider>
   );
 }

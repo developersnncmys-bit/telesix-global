@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useSpring } from "framer-motion";
 import { useSimTime } from "./SimTimeContext";
 
@@ -8,7 +8,27 @@ const SMALL = 100;
 const BIG = 220;
 
 export default function ClockWidget() {
-  const t = useSimTime();
+  const simT = useSimTime();
+  // Smoothed display time: eases toward the scroll-driven sim time each
+  // frame, so a mouse-wheel tick that jumps the sim clock by many minutes
+  // plays back as each minute passing in sequence rather than a snap.
+  const simRef = useRef(simT);
+  simRef.current = simT;
+  const [t, setT] = useState(simT);
+  useEffect(() => {
+    let raf = 0;
+    let current = simRef.current.getTime();
+    const tick = () => {
+      const target = simRef.current.getTime();
+      const diff = target - current;
+      // Ease ~15% per frame — ~300ms to catch up from a multi-minute jump.
+      current = Math.abs(diff) < 50 ? target : current + diff * 0.15;
+      setT(new Date(current));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
   const [dark, setDark] = useState(true);
 
   const dockX = useMotionValue(0);

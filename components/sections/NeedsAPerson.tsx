@@ -102,7 +102,7 @@ export default function NeedsAPerson() {
 
             {/* dotted link */}
             <motion.svg
-              animate={{ opacity: step >= 5 ? 1 : 0 }}
+              animate={{ opacity: step >= 4 ? 1 : 0 }}
               className="absolute left-[340px] top-[130px] w-[30px] h-6"
             >
               <line x1="0" y1="12" x2="30" y2="12" stroke="#6ed3ff" strokeWidth="1.2" strokeDasharray="2 6">
@@ -112,7 +112,7 @@ export default function NeedsAPerson() {
 
             {/* Arjun card */}
             <motion.div
-              animate={{ opacity: step >= 6 ? 1 : 0, x: step >= 6 ? 0 : 20 }}
+              animate={{ opacity: step >= 5 ? 1 : 0, x: step >= 5 ? 0 : 20 }}
               transition={{ duration: 0.5 }}
               className="absolute left-[370px] top-[80px] w-[260px] rounded-2xl border border-white/10 bg-white/[0.04] p-5"
             >
@@ -126,7 +126,7 @@ export default function NeedsAPerson() {
                 </div>
               </div>
               <motion.div
-                animate={{ opacity: step >= 7 ? 1 : 0 }}
+                animate={{ opacity: step >= 6 ? 1 : 0 }}
                 className="mt-4 flex items-center gap-2 text-[12px] text-emerald-400"
               >
                 <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
