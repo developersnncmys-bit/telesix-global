@@ -156,7 +156,7 @@ export default function Hero() {
           </motion.div>
 
           <div className="relative lg:col-span-6 flex justify-center">
-            <DottedGlobe scrollRef={ref} />
+            <DottedGlobe scrollRef={ref} scrollYProgress={scrollYProgress} />
           </div>
         </div>
       </div>

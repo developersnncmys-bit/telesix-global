@@ -6,6 +6,7 @@ import {
   useMotionValueEvent,
   useScroll,
   useTransform,
+  type MotionValue,
 } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { subscribeLandDots } from "@/lib/world-dots";
@@ -68,8 +69,15 @@ const GURU = { lat: 28.46, lon: 77.03 }; // Gurugram, Haryana
    ============================================================ */
 export default function DottedGlobe({
   scrollRef,
+  scrollYProgress: externalScrollYProgress,
 }: {
   scrollRef?: React.RefObject<HTMLElement | null>;
+  /** Preferred: pass the parent's scrollYProgress MotionValue directly so we
+   *  don't re-run `useScroll` here. External `useScroll({ target: ref })`
+   *  is prone to a ref-race on Vercel's production build — if `ref.current`
+   *  is null when useScroll initializes it silently falls back to window
+   *  scroll, so the globe never receives real section progress. */
+  scrollYProgress?: MotionValue<number>;
 }) {
   /* --- Fibonacci-sampled land dots ---
        Subscribes to a module-level cache that is pre-fetched as soon as the
@@ -134,11 +142,15 @@ export default function DottedGlobe({
     return () => clearInterval(id);
   }, []);
 
-  /* --- Scroll-driven expansion --- */
-  const { scrollYProgress } = useScroll({
+  /* --- Scroll-driven expansion ---
+   *  Prefer the externally-provided MotionValue (owned by <Hero/>). The
+   *  legacy `useScroll({ target: scrollRef })` path is kept only as a
+   *  fallback for callers that still pass a ref. */
+  const fallbackScroll = useScroll({
     target: scrollRef,
     offset: ["start start", "end end"],
-  });
+  }).scrollYProgress;
+  const scrollYProgress = externalScrollYProgress ?? fallbackScroll;
   const globeScale = useTransform(scrollYProgress, [0, 0.43, 0.7, 0.95], [1, 1, 1.9, 4.5]);
   const sphereOpacity = useTransform(scrollYProgress, [0.43, 0.65, 0.78], [1, 1, 0]);
   const haloOpacity = useTransform(scrollYProgress, [0.43, 0.65, 0.78], [1, 1, 0]);
@@ -372,18 +384,22 @@ export default function DottedGlobe({
         )}
       </svg>
 
-      {/* TELESIX · GURUGRAM pill — anchored to Gurugram, hides when it rotates
-          to the back, and fades out as the globe dissolves. */}
+      {/* TELESIX · GURUGRAM pill — anchored to Gurugram so its leading edge
+          overlaps into the globe, hides when it rotates to the back, and
+          fades out as the globe dissolves. */}
       {guru.visible && (
         <motion.div
           style={{
             opacity: cityUIOpacity,
-            left: `${((guru.px + 14) / 460) * 100}%`,
+            left: `${((guru.px - 14) / 460) * 100}%`,
             top: `${((guru.py - 8) / 460) * 100}%`,
           }}
           className="pointer-events-none absolute inline-flex items-center gap-2 rounded-full bg-brand-blue text-white text-[11px] tracking-wide px-2.5 py-1 shadow-[0_0_22px_rgba(30,119,255,0.6)] whitespace-nowrap"
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-brand-cyan animate-pulse-dot" />
+          <span className="relative inline-flex h-1.5 w-1.5 items-center justify-center">
+            <span className="absolute inline-flex h-full w-full rounded-full bg-brand-cyan opacity-70 animate-ping-dot" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-cyan animate-pulse-dot" />
+          </span>
           TELESIX · GURUGRAM
         </motion.div>
       )}
