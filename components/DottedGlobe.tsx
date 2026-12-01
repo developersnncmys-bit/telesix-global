@@ -88,7 +88,7 @@ export default function DottedGlobe({
        mounts the dots are usually already in the cache (instant). */
   const [landDots, setLandDots] = useState<V3[]>([]);
   useEffect(() => {
-    const unsub = subscribeLandDots(2500, (pts) => {
+    const unsub = subscribeLandDots(4000, (pts) => {
       setLandDots(pts.map(([lat, lon]) => latLonToV3(lat, lon)));
     });
     return unsub;
@@ -145,7 +145,10 @@ export default function DottedGlobe({
   const scrollYProgress = externalScrollYProgress ?? fallbackScroll;
   // Globe grows HUGE so the sphere edge pushes off-screen and the viewport
   // ends up inside the sphere.
-  const globeScale = useTransform(scrollYProgress, [0, 0.43, 0.7, 0.95], [1, 1, 2.2, 3.2]);
+  // Final 0.95 → 1.0 push is a secondary zoom INTO the dot-field end state,
+  // right before the sticky pin releases — scale goes 3.2 → 4.5 once the
+  // sphere body has fully dissolved.
+  const globeScale = useTransform(scrollYProgress, [0, 0.43, 0.7, 0.95, 1.0], [1.15, 1.15, 2.2, 3.2, 4.5]);
   // Yaw rotation: continents visibly slide right → left inside the globe.
   const yawMotion = useTransform(scrollYProgress, [0.43, 0.9], [-0.35, -1.344]);
   useMotionValueEvent(yawMotion, "change", (v) => setYaw(v));
@@ -183,6 +186,24 @@ export default function DottedGlobe({
   });
   // Latitude arcs + traveling comets vanish AS SOON AS the expansion starts.
   const arcsOpacity = useTransform(scrollYProgress, [0.43, 0.5], [1, 0]);
+  // Pitch + yaw bias applied to land dots + the Gurugram marker, seating
+  // continents lower-left in the unexpanded state. Held flat through the
+  // pre-expansion range (0 → 0.43) so the expansion STARTS from the biased
+  // state (no snap-back), then smoothly fades to 0 across the expansion
+  // (0.43 → 0.95). This way Gurugram still lands at the viewport center
+  // at the end instead of dragging the Telesix dot way off-screen.
+  const [landPitchBias, setLandPitchBias] = useState(0.3);
+  const [landYawBias, setLandYawBias] = useState(-0.15);
+  const landPitchBiasMotion = useTransform(scrollYProgress, [0, 0.43, 0.6], [0.3, 0.3, 0]);
+  const landYawBiasMotion = useTransform(scrollYProgress, [0, 0.43, 0.6], [-0.15, -0.15, 0]);
+  useMotionValueEvent(landPitchBiasMotion, "change", (v) => setLandPitchBias(v));
+  useMotionValueEvent(landYawBiasMotion, "change", (v) => setLandYawBias(v));
+  // Unexpanded-only radius boost for continent dots — held 1.5× until the
+  // expansion begins, then eases to 1.0 so the expanded dot-field size is
+  // unchanged.
+  const [landRadScale, setLandRadScale] = useState(1.5);
+  const landRadScaleMotion = useTransform(scrollYProgress, [0, 0.43, 0.6], [1.5, 1.5, 1]);
+  useMotionValueEvent(landRadScaleMotion, "change", (v) => setLandRadScale(v));
 
   /* --- Project cities once per frame --- */
   const projected = useMemo(() => {
@@ -213,10 +234,16 @@ export default function DottedGlobe({
   }, [active, projected]);
 
   const guru = useMemo(() => {
-    const v = rotPitch(rotYaw(latLonToV3(GURU.lat, GURU.lon), yaw), pitch);
+    // Same pitch + yaw bias as landDots, so the Telesix dot stays glued to
+    // its continent context (shifted down-left in the unexpanded state and
+    // through the entire expansion).
+    const v = rotPitch(
+      rotYaw(latLonToV3(GURU.lat, GURU.lon), yaw + landYawBias),
+      pitch + landPitchBias,
+    );
     const p = project(v);
     return { ...p, visible: v.z > -0.1 };
-  }, [yaw, pitch]);
+  }, [yaw, pitch, landYawBias, landPitchBias]);
 
   /* Latitude band arcs — concentrated near the TOP of the sphere where the
      reference frames show the fire-dot comet trails. */
@@ -275,20 +302,31 @@ export default function DottedGlobe({
 
         {/* Sphere body (no rim glow border) */}
         <motion.circle cx={CX} cy={CY} r={R} fill="url(#sphereBody)" style={{ opacity: sphereOpacity }} />
+        {/* Thin cyan border at the sphere's limb — fades with the sphere. */}
+        <motion.circle
+          cx={CX}
+          cy={CY}
+          r={R}
+          fill="none"
+          stroke="#6ed3ff"
+          strokeWidth={0.6}
+          strokeOpacity={0.53}
+          style={{ opacity: sphereOpacity }}
+        />
 
         {/* Continent dots — all subtle at ~20% opacity, every 30th at ~60%
             to give a sparse highlight sparkle across the map. */}
         <motion.g style={{ opacity: landOpacity }}>
         {landDots.map((v, i) => {
-          const r = rotPitch(rotYaw(v, yaw), pitch);
+          const r = rotPitch(rotYaw(v, yaw + landYawBias), pitch + landPitchBias);
           if (r.z < -0.05) return null;
           const { px, py } = project(r);
           const front = Math.max(0, r.z);
           const bright = i % 30 === 0;
           // Bolder weight — higher opacity on both bright + dim dots so the
           // continents read stronger on the unexpanded globe.
-          const op = bright ? 1.0 * (0.6 + front * 0.4) : 0.55 * (0.6 + front * 0.4);
-          const rad = bright ? 0.55 + front * 0.25 : 0.4 + front * 0.2;
+          const op = bright ? 1.0 * (0.6 + front * 0.4) : 0.36 * (0.6 + front * 0.4);
+          const rad = (bright ? 0.55 + front * 0.25 : 0.4 + front * 0.2) * landRadScale;
           return (
             <rect
               key={i}
@@ -422,13 +460,16 @@ export default function DottedGlobe({
           >
             <span className="relative inline-flex h-2 w-2 items-center justify-center">
               {!zooming && (
-                <span className="absolute inline-flex h-full w-full rounded-full bg-brand-cyan opacity-70 animate-ping-dot" />
+                <>
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-brand-blue opacity-70 animate-ping-dot" />
+                  <span
+                    className="absolute inline-flex h-full w-full rounded-full bg-brand-blue opacity-70 animate-ping-dot"
+                    style={{ animationDelay: "0.9s" }}
+                  />
+                </>
               )}
-              {/* Dot itself: solid cyan with a subtle soft glow — matches
-                  the reference. Pulse runs while idle and freezes during
-                  zoom (dot stays steady and glowing). */}
               <span
-                className={`relative inline-flex h-2 w-2 rounded-full bg-brand-cyan shadow-[0_0_6px_rgba(110,211,255,0.7)] ${
+                className={`relative inline-flex h-2 w-2 rounded-full bg-brand-blue shadow-[0_0_6px_rgba(30,119,255,0.75)] ${
                   zooming ? "" : "animate-pulse-dot"
                 }`}
               />
