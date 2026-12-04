@@ -8,7 +8,7 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { subscribeLandDots } from "@/lib/world-dots";
 
 /* ============================================================
@@ -57,6 +57,7 @@ const project = (v: V3) => ({ px: CX + v.x * R, py: CY - v.y * R, depth: v.z });
 const CITIES = [
   { name: "newyork",     lat: 40.71,  lon: -74.01, label: "New chat · New York" },
   { name: "toronto",     lat: 43.65,  lon: -79.38, label: "Incoming call · Toronto" },
+  { name: "miami",       lat: 25.76,  lon: -80.19, label: "Email · Miami" },
   { name: "london",      lat: 51.51,  lon:  -0.13, label: "New chat · London" },
   { name: "paris",       lat: 48.86,  lon:   2.35, label: "Incoming call · Paris" },
   { name: "dubai",       lat: 25.20,  lon:  55.27, label: "New chat · Dubai" },
@@ -102,8 +103,8 @@ export default function DottedGlobe({
    *    Gurugram's latitude) so Gurugram's latitude ends on the viewer-
    *    facing equator. Combined, Gurugram lands at the globe's visual
    *    vertical+horizontal center. */
-  const [yaw, setYaw] = useState(-0.35);
-  const [pitch, setPitch] = useState(TILT);
+  const [yaw, setYaw] = useState(0);
+  const [pitch, setPitch] = useState(-0.1);
 
   /* --- Comet progress for the flowing latitude arcs — also throttled --- */
   const [cometT, setCometT] = useState(0);
@@ -113,7 +114,7 @@ export default function DottedGlobe({
     const tick = (now: number) => {
       const dt = now - last;
       if (dt >= 33) {
-        setCometT((v) => (v + dt / 1000 / 8) % 1);
+        setCometT((v) => (v + (dt / 1000) * 0.85) % 1);
         last = now;
       }
       raf = requestAnimationFrame(tick);
@@ -122,15 +123,37 @@ export default function DottedGlobe({
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  /* --- Active city pair for pills --- */
-  const [active, setActive] = useState<number[]>([0, 4]);
+  /* --- Active city pair for pills ---
+       Since the globe slowly rotates, visibility changes over time. Each
+       tick we recompute which cities are front-facing at the CURRENT yaw
+       and cycle only among those. */
+  const yawRef = useRef(0);
+  yawRef.current = yaw;
+  const pitchRef = useRef(-0.1);
+  pitchRef.current = pitch;
+  const [active, setActive] = useState<number[]>([2, 5]);
   useEffect(() => {
     const id = setInterval(() => {
-      setActive((p) => {
-        const next = (p[1] + 1) % CITIES.length;
-        return [p[1], next === p[1] ? (next + 1) % CITIES.length : next];
+      const visibleNow: number[] = [];
+      CITIES.forEach((c, i) => {
+        const v = rotPitch(
+          rotYaw(latLonToV3(c.lat, c.lon), yawRef.current),
+          pitchRef.current,
+        );
+        // Lenient threshold so cities near the limb (Americas, Tokyo) can
+        // still be picked for the pill cycle. Globe doesn't rotate in the
+        // unexpanded state, so there's no risk of an active city flipping
+        // to the back mid-animation.
+        if (v.z > 0.02) visibleNow.push(i);
       });
-    }, 1600);
+      if (visibleNow.length === 0) return;
+      setActive((p) => {
+        const curPos = visibleNow.indexOf(p[1]);
+        const nextPos = (curPos < 0 ? 0 : curPos + 1) % visibleNow.length;
+        const next = visibleNow[nextPos];
+        return [p[1], next === p[1] ? visibleNow[(nextPos + 1) % visibleNow.length] : next];
+      });
+    }, 1000);
     return () => clearInterval(id);
   }, []);
 
@@ -149,12 +172,23 @@ export default function DottedGlobe({
   // right before the sticky pin releases — scale goes 3.2 → 4.5 once the
   // sphere body has fully dissolved.
   const globeScale = useTransform(scrollYProgress, [0, 0.43, 0.7, 0.95, 1.0], [1.15, 1.15, 2.2, 3.2, 4.5]);
-  // Yaw rotation: continents visibly slide right → left inside the globe.
-  const yawMotion = useTransform(scrollYProgress, [0.43, 0.9], [-0.35, -1.344]);
+  // Yaw: continent dots stay STATIC in the unexpanded state (no real
+  // rotation). Scroll into the expansion phase (0.43 → 0.9) then animates
+  // yaw from -0.35 to the final docked position (-1.344). The illusion of
+  // rotation in the unexpanded state is handled below by a slowly
+  // revolving highlight on the sphere body — the dots themselves don't
+  // move until the user scrolls into the expansion.
+  const yawMotion = useTransform(
+    scrollYProgress,
+    [0, 0.43, 0.9],
+    [0, 0, -1.344],
+  );
   useMotionValueEvent(yawMotion, "change", (v) => setYaw(v));
+
+
   // Pitch rotation: tips the globe so Gurugram's 28°N latitude ends on the
   // equator-facing line (= globe's vertical center on screen).
-  const pitchMotion = useTransform(scrollYProgress, [0.43, 0.9], [TILT, (GURU.lat * Math.PI) / 180]);
+  const pitchMotion = useTransform(scrollYProgress, [0.43, 0.9], [-0.1, (GURU.lat * Math.PI) / 180]);
   useMotionValueEvent(pitchMotion, "change", (v) => setPitch(v));
   // Globe slides LEFT late in the zoom so it ends centered in the viewport
   // (not stuck in the right column). This also lands the Telesix dot at
@@ -246,7 +280,9 @@ export default function DottedGlobe({
   }, [yaw, pitch, landYawBias, landPitchBias]);
 
   /* Latitude band arcs — concentrated near the TOP of the sphere where the
-     reference frames show the fire-dot comet trails. */
+     reference frames show the fire-dot comet trails. Each arc sweeps from
+     the left limb of its latitude circle to Gurugram's longitude, then the
+     comet bends down onto the Telesix dot in its final few %. */
   const latBands = [70, 60, 50, 42, 34, 26, 18];
 
   return (
@@ -341,98 +377,80 @@ export default function DottedGlobe({
         })}
         </motion.g>
 
-        {/* Latitude arcs at the TOP of the globe with fire-dot comets
-            traveling along each — matches the reference frames. */}
+        {/* Signal arcs — only the CURRENTLY ACTIVE cities (the ones with
+            pills + glow markers) emit a bezier arc to the Telesix dot, so
+            each arc visibly starts right at its labeled source. */}
         <motion.g style={{ opacity: cityUIOpacity }}>
-          {latBands.map((latDeg, idx) => {
-            const steps = 110;
-            const pts: { px: number; py: number; vis: boolean }[] = [];
-            for (let i = 0; i <= steps; i++) {
-              const lon = -180 + (i / steps) * 360;
-              const v = rotPitch(rotYaw(latLonToV3(latDeg, lon), yaw), pitch);
-              pts.push({ ...project(v), vis: v.z > -0.05 });
-            }
-            let d = "";
-            let started = false;
-            for (const p of pts) {
-              if (!p.vis) { started = false; continue; }
-              d += (started ? " L" : "M") + p.px.toFixed(1) + "," + p.py.toFixed(1);
-              started = true;
-            }
-            // Comet position along this band, staggered per band.
-            const t = (cometT + idx * 0.17) % 1;
-            const iF = t * steps;
-            const iI = Math.min(Math.floor(iF), pts.length - 1);
-            const frac = iF - iI;
-            const a = pts[iI];
-            const b = pts[(iI + 1) % pts.length];
-            let comet: React.ReactNode = null;
-            if (a && b && a.vis && b.vis) {
-              let cx = a.px + (b.px - a.px) * frac;
-              let cy = a.py + (b.py - a.py) * frac;
-              // In the last 30% of each comet's loop, blend its position
-              // toward Gurugram so ALL comets visually converge on the
-              // Telesix dot before resetting.
-              if (t > 0.7 && guru.visible) {
-                const pull = (t - 0.7) / 0.3;
-                cx = cx * (1 - pull) + guru.px * pull;
-                cy = cy * (1 - pull) + guru.py * pull;
-              }
-              // Build a trail of segments BEHIND the comet with fading opacity.
-              const trailLen = 8;
-              const segments: React.ReactNode[] = [];
-              for (let s = 0; s < trailLen; s++) {
-                const idxA = iI - s;
-                const idxB = iI - s - 1;
-                if (idxB < 0) break;
-                const pA = pts[idxA];
-                const pB = pts[idxB];
-                if (!pA || !pB || !pA.vis || !pB.vis) continue;
-                const fade = 1 - s / trailLen;
-                segments.push(
-                  <line
-                    key={s}
-                    x1={pA.px}
-                    y1={pA.py}
-                    x2={pB.px}
-                    y2={pB.py}
-                    stroke="#ffffff"
-                    strokeWidth={1.4 * fade + 0.3}
-                    strokeLinecap="round"
-                    opacity={0.95 * fade}
-                  />
-                );
-              }
-              comet = (
-                <g>
-                  {segments}
-                  <g filter="url(#cometGlow)">
-                    <circle cx={cx} cy={cy} r="7" fill="#9ecfff" opacity="0.55" />
-                    <circle cx={cx} cy={cy} r="3" fill="#ffffff" />
-                  </g>
-                </g>
+          {activeLabels.map((city, idx) => {
+            if (!city.visible) return null;
+            const sx = city.px;
+            const sy = city.py;
+            const ex = guru.px;
+            const ey = guru.py;
+            // Control point: midpoint of the chord, pushed outward from the
+            // globe center so the arc bulges away from the sphere.
+            const mx = (sx + ex) / 2;
+            const my = (sy + ey) / 2;
+            const dx = mx - CX;
+            const dy = my - CY;
+            const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+            // Bulge scales with chord length so long arcs (NY/Toronto →
+            // Gurugram) form a clear rainbow archway, short arcs stay
+            // subtle. Direction is outward from the globe center.
+            const chordLen = Math.sqrt((ex - sx) * (ex - sx) + (ey - sy) * (ey - sy));
+            const push = Math.max(40, chordLen * 0.35);
+            const cxCtrl = mx + (dx / dist) * push;
+            const cyCtrl = my + (dy / dist) * push;
+            const steps = 60;
+            const bez = (u: number) => {
+              const iu = 1 - u;
+              return {
+                px: iu * iu * sx + 2 * iu * u * cxCtrl + u * u * ex,
+                py: iu * iu * sy + 2 * iu * u * cyCtrl + u * u * ey,
+              };
+            };
+            // Comet position + trail along the bezier.
+            const t = (cometT + idx * 0.13) % 1;
+            const headPt = bez(t);
+            const trailLen = 48;
+            const segments: React.ReactNode[] = [];
+            for (let s = 0; s < trailLen; s++) {
+              const uA = t - s / steps;
+              const uB = t - (s + 1) / steps;
+              if (uB < 0) break;
+              const pA = bez(uA);
+              const pB = bez(uB);
+              const fade = 1 - s / trailLen;
+              segments.push(
+                <line
+                  key={s}
+                  x1={pA.px}
+                  y1={pA.py}
+                  x2={pB.px}
+                  y2={pB.py}
+                  stroke="#ffffff"
+                  strokeWidth={1.4 * fade + 0.3}
+                  strokeLinecap="round"
+                  opacity={0.95 * fade}
+                />
               );
             }
-            // Only top-of-globe bands render their faint base arc.
-            const emphasis = Math.max(0, Math.min(1, (latDeg - 18) / 60));
-            const arcOp = 0.08 + emphasis * 0.22;
+            // Fade head dot out as it approaches Gurugram, so it doesn't
+            // compete with the Telesix dot sitting at the arc's endpoint.
+            const headOpacity = Math.min(1, (1 - t) * 4);
             return (
-              <g key={latDeg}>
-                <path d={d} fill="none" stroke="#9ecfff" strokeWidth="0.6" opacity={arcOp} />
-                {comet}
+              <g key={city.name}>
+                {segments}
+                <circle
+                  cx={headPt.px}
+                  cy={headPt.py}
+                  r="2.2"
+                  fill="#ffffff"
+                  opacity={headOpacity}
+                />
               </g>
             );
           })}
-        </motion.g>
-
-        {/* Active city markers — glowing blue, fade with sphere */}
-        <motion.g style={{ opacity: cityUIOpacity }}>
-          {activeLabels.map((c) => (
-            <g key={c.name} filter="url(#dotGlow)">
-              <circle cx={c.px} cy={c.py} r="5" fill="#6ed3ff" opacity="0.35" />
-              <circle cx={c.px} cy={c.py} r="2.4" fill="#ffffff" />
-            </g>
-          ))}
         </motion.g>
 
         {/* NOTE: the former SVG focal-cyan-dot (two circles with cometGlow
