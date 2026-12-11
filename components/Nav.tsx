@@ -219,6 +219,11 @@ export default function Nav() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
+  // True when a section tagged `data-nav-theme="light"` is crossing the
+  // top band of the viewport (behind the nav). Flips the nav from the
+  // default dark palette (white text, black backdrop on scroll) to a
+  // light palette (dark text, white backdrop on scroll).
+  const [isLight, setIsLight] = useState(false);
   // Measured left offset (in px, from viewport left) of the active
   // trigger button — so each dropdown sits directly under the nav item
   // that opened it (rather than snapping to the container's left edge).
@@ -272,9 +277,29 @@ export default function Nav() {
   }, [openIdx]);
 
   useEffect(() => {
+    // Nav-height band at the top of the viewport (header is ~80px tall:
+    // py-2 + the h-14/h-16 logo). A light section is "behind the nav"
+    // when any part of it crosses that band.
+    const NAV_BAND = 90;
+    const lightSections = () =>
+      Array.from(document.querySelectorAll<HTMLElement>("[data-nav-theme='light']"));
+
     const onScroll = () => {
       const hero = document.getElementById("top");
       if (hero) setScrolled(hero.getBoundingClientRect().bottom <= 80);
+
+      // Flip to light palette when any tagged section is currently
+      // crossing the top NAV_BAND of the viewport.
+      const sections = lightSections();
+      let light = false;
+      for (const s of sections) {
+        const r = s.getBoundingClientRect();
+        if (r.top < NAV_BAND && r.bottom > 0) {
+          light = true;
+          break;
+        }
+      }
+      setIsLight(light);
 
       const y = window.scrollY;
       const dy = y - lastScrollY.current;
@@ -289,7 +314,11 @@ export default function Nav() {
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, [openIdx, mobileOpen]);
 
   useEffect(() => {
@@ -327,7 +356,18 @@ export default function Nav() {
     }
   }
 
-  const bgClass = scrolled || openIdx !== null ? "bg-black/80 backdrop-blur-xl" : "bg-transparent";
+  // Backdrop + text palette switch based on isLight. The dropdown panel
+  // itself is always white/midnight-ink — only the HEADER bar flips.
+  const isActiveSurface = scrolled || openIdx !== null;
+  const bgClass = isActiveSurface
+    ? isLight
+      ? "bg-white backdrop-blur-xl"
+      : "bg-black/80 backdrop-blur-xl"
+    : "bg-transparent";
+  const linkIdleClass = isLight
+    ? "text-[#181B3C]/80 hover:text-[#181B3C]"
+    : "text-white/85 hover:text-white";
+  const linkActiveClass = isLight ? "text-[#181B3C]" : "text-white";
 
   return (
     <>
@@ -337,10 +377,12 @@ export default function Nav() {
         style={{ transform: hidden ? "translateY(-100%)" : "translateY(0)" }}
       >
         <div className="w-full px-6 lg:px-10 py-2 flex items-center justify-between gap-6">
-          {/* Logo */}
+          {/* Logo — swap to logo1.png (dark wordmark) on light sections.
+              Per Footer.tsx: "logo1.png is the dark wordmark for ivory
+              surfaces." */}
           <a href="#top" className="flex items-center shrink-0" aria-label="Telesix Global home">
             <Image
-              src="/logo.png"
+              src={isLight ? "/logo1.png" : "/logo.png"}
               alt="Telesix Global"
               width={320}
               height={80}
@@ -362,7 +404,7 @@ export default function Nav() {
                     href={link.href}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3 py-2 text-white/85 hover:text-white transition inline-flex items-center gap-1"
+                    className={`px-3 py-2 transition inline-flex items-center gap-1 ${linkIdleClass}`}
                   >
                     {link.label}
                     <ArrowOut />
@@ -374,7 +416,7 @@ export default function Nav() {
                   <a
                     key={link.label}
                     href={link.href}
-                    className="px-3 py-2 text-white/85 hover:text-white transition"
+                    className={`px-3 py-2 transition ${linkIdleClass}`}
                   >
                     {link.label}
                   </a>
@@ -396,7 +438,7 @@ export default function Nav() {
                   aria-expanded={isOpen}
                   aria-haspopup="true"
                   className={`px-3 py-2 inline-flex items-center gap-1.5 transition ${
-                    isOpen ? "text-white" : "text-white/85 hover:text-white"
+                    isOpen ? linkActiveClass : linkIdleClass
                   }`}
                 >
                   {link.label}
@@ -410,7 +452,11 @@ export default function Nav() {
           <div className="flex items-center gap-3 shrink-0">
             <a
               href="#enquiry"
-              style={{ background: "#FFFFFF", color: "#0A0810" }}
+              style={
+                isLight
+                  ? { background: "#0A0810", color: "#FFFFFF" }
+                  : { background: "#FFFFFF", color: "#0A0810" }
+              }
               className="btn-primary !rounded-[10px] !py-2.5 !px-5 text-[13px] hidden sm:inline-flex"
             >
               Start your enquiry
@@ -418,7 +464,11 @@ export default function Nav() {
             <button
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
-              className="lg:hidden h-10 w-10 inline-flex items-center justify-center rounded-md text-brand-ivory hover:bg-white/5"
+              className={`lg:hidden h-10 w-10 inline-flex items-center justify-center rounded-md ${
+                isLight
+                  ? "text-[#181B3C] hover:bg-black/5"
+                  : "text-brand-ivory hover:bg-white/5"
+              }`}
             >
               <Hamburger />
             </button>

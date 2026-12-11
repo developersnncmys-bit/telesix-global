@@ -7,17 +7,26 @@ import dynamic from "next/dynamic";
 /**
  * Hero — B2B BPO declarative pitch (Dec 2026 rewrite).
  *
- * Pinned/sticky hero: outer section is 300vh tall so there's enough
- * scroll runway for Globe3D's camera push-in (0.15 → 0.55 of
- * scrollYProgress). Inner sticky container is 100vh, so the hero stays
+ * Pinned/sticky hero: outer section is 220vh tall — enough runway for
+ * Globe3D's camera push-in (progress 0.15 → 0.55 = ~48vh of scroll)
+ * without burning a full extra screen of dead scroll before the next
+ * section slides in. Inner sticky container is 100vh, so the hero stays
  * pinned to the viewport while the user scrolls — the globe animates,
  * then the sticky releases and the next section slides in. Content
  * (headline / paragraph / CTAs) sits above the globe via z-10.
  */
 
 /* Globe3D is client-only (WebGL needs `window`); dynamic + ssr:false
-   avoids a hydration mismatch on the <Canvas> element. */
+   avoids a hydration mismatch on the <Canvas> element.
+
+   .preload() is called at module eval so the Globe3D chunk fetch starts
+   as early as possible (during initial page parse) rather than waiting
+   for Hero to mount. Shaves ~1 network round-trip off the reveal in
+   production; in dev it also warms the webpack chunk compile. */
 const Globe3D = dynamic(() => import("../Globe3D"), { ssr: false });
+if (typeof window !== "undefined") {
+  (Globe3D as unknown as { preload?: () => void }).preload?.();
+}
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -39,7 +48,7 @@ export default function Hero() {
       ref={ref}
       id="top"
       className="relative w-full bg-black"
-      style={{ height: "300vh" }}
+      style={{ height: "220vh" }}
     >
       <div className="sticky top-0 h-screen w-full flex items-center overflow-hidden pt-[140px] pb-[60px] bg-black">
         {/* Globe3D — background layer. Camera push-in driven by
@@ -55,7 +64,7 @@ export default function Hero() {
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: EASE }}
+            transition={{ duration: 0.55, ease: EASE }}
             className="max-w-[1100px] -ml-[30px]"
           >
             <h1
@@ -81,7 +90,7 @@ export default function Hero() {
             <motion.p
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.25, ease: EASE }}
+              transition={{ duration: 0.55, delay: 0.12, ease: EASE }}
               className="mt-8 max-w-[620px] text-[16px] md:text-[17px] leading-[1.7] text-white/80"
             >
               Telesix Global runs customer experience, intelligent automation and
@@ -93,7 +102,7 @@ export default function Hero() {
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.4, ease: EASE }}
+              transition={{ duration: 0.55, delay: 0.22, ease: EASE }}
               className="mt-10 flex flex-wrap items-center gap-3"
             >
               <a

@@ -94,7 +94,7 @@ export default function Testimonials() {
         // pitch-black at the bottom. Keeps the section quiet without
         // feeling like a dead black panel.
         background:
-          "linear-gradient(180deg, #000000 0%, #000000 55%, #0A0B14 100%)",
+          "linear-gradient(180deg, #000000 0%, #000000 40%, #040a45 100%)",
       }}
     >
       {/* Very subtle teal/amethyst breath on the floor */}
@@ -103,7 +103,7 @@ export default function Testimonials() {
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            "radial-gradient(65% 55% at 15% 100%, rgba(67, 122, 143, 0.12) 0%, rgba(67, 122, 143, 0) 70%), radial-gradient(60% 50% at 85% 100%, rgba(101, 65, 187, 0.10) 0%, rgba(101, 65, 187, 0) 70%)",
+            "radial-gradient(65% 55% at 15% 100%, rgba(67, 122, 143, 0.22) 0%, rgba(67, 122, 143, 0) 70%), radial-gradient(60% 50% at 85% 100%, rgba(101, 65, 187, 0.18) 0%, rgba(101, 65, 187, 0) 70%)",
         }}
       />
 

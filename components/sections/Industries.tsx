@@ -1,17 +1,13 @@
 "use client";
 
 import { motion } from "framer-motion";
-
-/* Industries — rebuilt as a full 10-tile grid for the B2B BPO pivot
-   (Dec 2026). Replaces the earlier icon-wall; each tile now carries a
-   one-line specialisation and a representative outcome metric, matching
-   the Industry Expertise pattern used by Concentrix and TP home pages. */
+import type { ReactElement } from "react";
 
 type Industry = {
   name: string;
   spec: string;
   metric: string;
-  icon: () => React.ReactElement;
+  icon: () => ReactElement;
   hex: string;
 };
 
@@ -92,15 +88,27 @@ const INDUSTRIES: Industry[] = [
 
 export default function Industries() {
   return (
-    <section className="relative py-20 lg:py-24 overflow-hidden">
-      {/* Background intentionally transparent — the shared ScrollBackground
-          sapphire-glass image shows through this section. */}
-
-
+    <section
+      className="relative isolate py-20 lg:py-24 overflow-hidden"
+      style={{
+        background: `
+          radial-gradient(
+            ellipse at 85% 80%,
+            rgba(61, 80, 208, 0.10),
+            transparent 55%
+          ),
+          linear-gradient(
+            145deg,
+            #FFFFFF 0%,
+            #eff2fe 45%,
+            #c9d9fa 100%
+          )
+        `,
+      }}
+    >
       <div className="relative mx-auto max-w-[1360px] px-6 lg:px-10">
-        {/* TP-style centered header — eyebrow → headline → description,
-            all center-aligned in one single column instead of the
-            previous 2-column grid. */}
+
+        {/* Section header */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -110,12 +118,13 @@ export default function Industries() {
         >
           <div
             className="text-eyebrow mb-5"
-            style={{ color: "#FFFFFF" }}
+            style={{ color: "#0B1221" }}
           >
             Industries we serve
           </div>
+
           <h2
-            className="headline text-[40px] md:text-[52px] lg:text-[60px] leading-[1.05] tracking-[-0.02em] text-white max-w-[1100px]"
+            className="headline text-[40px] md:text-[52px] lg:text-[60px] leading-[1.05] tracking-[-0.02em] text-[#0B1221] max-w-[1100px]"
             style={{ fontWeight: 600 }}
           >
             Deep expertise, people, processes and regulated-grade delivery,{" "}
@@ -123,7 +132,9 @@ export default function Industries() {
               orchestrated as one.
             </span>
           </h2>
-          <p className="mt-6 text-white/75 text-[15px] leading-[1.7] max-w-[620px] font-light">
+
+          {/* Updated section description */}
+          <p className="mt-6 text-black text-[15px] leading-[1.7] max-w-[620px] font-medium">
             Ten industries where we run named enterprise operations today,
             each with its own sector-specific governance, language mix and
             SLA profile. Built for the complexity of your vertical — not
@@ -131,84 +142,134 @@ export default function Industries() {
           </p>
         </motion.div>
 
-        {/* 10 editorial glass cards — left-aligned content, jewel-tinted
-            icon badge + numbered corner, per-industry jewel glow on hover,
-            arrow CTA that slides in. Richer than a flat glass card. */}
+        {/* Industry cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5 items-stretch">
           {INDUSTRIES.map((ind, i) => {
             const Icon = ind.icon;
+
             return (
               <motion.article
                 key={ind.name}
                 initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.55, delay: (i % 5) * 0.06, ease: EASE }}
-                whileHover={{ y: -6 }}
-                className="group relative rounded-2xl overflow-hidden h-full flex flex-col p-6 transition-all duration-500"
-                style={{
-                  background:
-                    "linear-gradient(145deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.025) 100%)",
-                  border: "1px solid rgba(255, 255, 255, 0.12)",
-                  backdropFilter: "blur(16px)",
-                  WebkitBackdropFilter: "blur(16px)",
+                transition={{
+                  duration: 0.55,
+                  delay: (i % 5) * 0.06,
+                  ease: EASE,
                 }}
+                whileHover={{ y: -4 }}
+                className="
+                  group
+                  relative
+                  h-full
+                  flex
+                  flex-col
+                  rounded-[16px]
+                  p-6
+                  bg-white/65
+                  hover:bg-white/85
+                  border
+                  border-[#3D50D0]/15
+                  backdrop-blur-[12px]
+                  shadow-[0_2px_0_0_transparent]
+                  hover:shadow-[0_2px_0_0_#3D50D0]
+                  transition-[background-color,box-shadow]
+                  duration-300
+                "
               >
-                {/* Top accent strip — thin white bar across the top edge */}
-                <span
-                  aria-hidden
-                  className="absolute top-0 left-0 right-0 h-[2px] opacity-40 group-hover:opacity-80 transition-opacity duration-500"
+
+                {/* Sapphire icon container */}
+                <div
+                  className="
+                    w-[54px]
+                    h-[54px]
+                    rounded-[11px]
+                    flex
+                    items-center
+                    justify-center
+                    text-white
+                    mb-5
+                    shrink-0
+                    [&>svg]:w-[25px]
+                    [&>svg]:h-[25px]
+                  "
                   style={{
                     background:
-                      "linear-gradient(90deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0) 90%)",
+                      "linear-gradient(145deg, #4C66E5 0%, #3D50D0 100%)",
                   }}
-                />
-
-                {/* Header row — bare icon + number indicator (no icon tile) */}
-                <div className="relative flex items-start justify-between mb-6">
-                  <div className="text-white transition-transform duration-500 group-hover:scale-110 origin-left [&>svg]:w-7 [&>svg]:h-7">
-                    <Icon />
-                  </div>
-                  <span
-                    className="text-[10px] font-mono font-semibold tracking-[0.18em] mt-1"
-                    style={{ color: "rgba(255,255,255,0.3)" }}
-                  >
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
+                >
+                  <Icon />
                 </div>
 
-                {/* Title */}
-                <h3 className="relative text-white font-semibold text-[15px] md:text-[16px] uppercase tracking-[0.06em] leading-[1.25] mb-3 min-h-[42px]">
+                {/* Industry title */}
+                <h3
+                  className="
+                    text-[#0B1221]
+                    font-semibold
+                    text-[17px]
+                    leading-[1.3]
+                    mb-3
+                    min-h-[44px]
+                  "
+                >
                   {ind.name}
                 </h3>
 
-                {/* Description */}
-                <p className="relative text-white/60 text-[12.5px] leading-[1.6] font-light mb-6 flex-1">
+                {/* Updated industry description */}
+                <p
+                  className="
+                    text-black
+                    text-[13px]
+                    leading-[1.65]
+                    font-medium
+                    mb-6
+                    flex-1
+                  "
+                >
                   {ind.spec}
                 </p>
 
-                {/* Metric + arrow — arrow slides in on hover */}
-                <div
-                  className="relative pt-4 border-t flex items-center justify-between gap-3"
-                  style={{ borderColor: "rgba(255,255,255,0.1)" }}
-                >
-                  <span className="text-[9.5px] uppercase tracking-[0.15em] font-semibold flex-1 text-white/85">
+                {/* Outcome metric */}
+                <div className="flex items-center justify-between gap-2 mt-auto">
+                  <span
+                    className="
+                      text-[11px]
+                      leading-[1.5]
+                      font-semibold
+                      text-[#0B1221]
+                      group-hover:text-[#3D50D0]
+                      transition-colors
+                      duration-300
+                      flex-1
+                    "
+                  >
                     {ind.metric}
                   </span>
+
                   <svg
-                    width="14"
-                    height="14"
+                    width="15"
+                    height="15"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="2"
+                    strokeWidth="1.8"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="shrink-0 text-white opacity-0 -translate-x-1 transition-all duration-500 group-hover:opacity-100 group-hover:translate-x-0"
+                    aria-hidden="true"
+                    className="
+                      shrink-0
+                      text-[#0B1221]
+                      group-hover:text-[#3D50D0]
+                      group-hover:translate-x-1
+                      transition-all
+                      duration-300
+                    "
                   >
                     <path d="M5 12h14M13 5l7 7-7 7" />
                   </svg>
                 </div>
+
               </motion.article>
             );
           })}
@@ -218,15 +279,178 @@ export default function Industries() {
   );
 }
 
-/* Icons — thin-stroke, currentColor for jewel tinting */
-function Bank()  { return (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 10l9-6 9 6" /><path d="M5 10v9M9 10v9M15 10v9M19 10v9M3 21h18" /></svg>); }
-function Heart() { return (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 7a5.5 5.5 0 0 1 9.5 5c-2.5 4.5-9.5 9-9.5 9z" /></svg>); }
-function Bag()   { return (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16l-1.5 13a2 2 0 0 1-2 1.8H7.5a2 2 0 0 1-2-1.8L4 7z" /><path d="M9 7V5a3 3 0 0 1 6 0v2" /></svg>); }
-function Cloud() { return (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8H7z" /></svg>); }
-function Plane() { return (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 3 2 11l7 2 2 7 10-17z" /></svg>); }
-function Signal(){ return (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 19h2v2H4zM9 15h2v6H9zM14 11h2v10h-2zM19 6h2v15h-2z" /></svg>); }
-function Shield(){ return (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2l9 4v6c0 5-3.8 9.3-9 10-5.2-.7-9-5-9-10V6l9-4z" /></svg>); }
-function Bolt()  { return (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M13 2 3 14h7l-1 8 11-13h-8l1-7z" /></svg>); }
-function Truck() { return (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 7h12v10H3zM15 10h4l2 3v4h-6" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></svg>); }
-function Gov()   { return (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 10h18M5 10l7-7 7 7M6 10v9M10 10v9M14 10v9M18 10v9M3 21h18" /></svg>); }
+/* Industry icons */
 
+function Bank() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 10l9-6 9 6" />
+      <path d="M5 10v9M9 10v9M15 10v9M19 10v9M3 21h18" />
+    </svg>
+  );
+}
+
+function Heart() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 7a5.5 5.5 0 0 1 9.5 5c-2.5 4.5-9.5 9-9.5 9z" />
+    </svg>
+  );
+}
+
+function Bag() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 7h16l-1.5 13a2 2 0 0 1-2 1.8H7.5a2 2 0 0 1-2-1.8L4 7z" />
+      <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+    </svg>
+  );
+}
+
+function Cloud() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8H7z" />
+    </svg>
+  );
+}
+
+function Plane() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M21 3 2 11l7 2 2 7 10-17z" />
+    </svg>
+  );
+}
+
+function Signal() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 19h2v2H4zM9 15h2v6H9zM14 11h2v10h-2zM19 6h2v15h-2z" />
+    </svg>
+  );
+}
+
+function Shield() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 2l9 4v6c0 5-3.8 9.3-9 10-5.2-.7-9-5-9-10V6l9-4z" />
+    </svg>
+  );
+}
+
+function Bolt() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M13 2 3 14h7l-1 8 11-13h-8l1-7z" />
+    </svg>
+  );
+}
+
+function Truck() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 7h12v10H3zM15 10h4l2 3v4h-6" />
+      <circle cx="7" cy="18" r="2" />
+      <circle cx="17" cy="18" r="2" />
+    </svg>
+  );
+}
+
+function Gov() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 10h18M5 10l7-7 7 7M6 10v9M10 10v9M14 10v9M18 10v9M3 21h18" />
+    </svg>
+  );
+}

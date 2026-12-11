@@ -1231,8 +1231,13 @@ function SignalNetwork() {
   );
   const links = useMemo(() => buildEventLinks(dstN), [dstN]);
 
-  /* Scheduler — advance the primary event every EVENT_DURATION_S. */
-  const [primaryIndex, setPrimaryIndex] = useState(0);
+  /* Scheduler — advance the primary event every EVENT_DURATION_S.
+     Start at index 2 (Dubai) so the first scheduler tick produces a
+     VISIBLE yaw sweep from INITIAL_YAW (-30°) toward the Dubai/Gurugram
+     midpoint (~-69°). Starting at index 0 (New York) landed the first
+     target ~6° from INITIAL_YAW — imperceptible — so the globe looked
+     frozen for the first 7s until the scheduler advanced. */
+  const [primaryIndex, setPrimaryIndex] = useState(2);
   useEffect(() => {
     const id = setInterval(() => {
       setPrimaryIndex((i) => (i + 1) % links.length);

@@ -131,17 +131,6 @@ export default function ScrollBackground({ children }: { children: ReactNode }) 
           }}
         />
 
-        {/* Soft dark overlay — preserves the sapphire + charcoal
-            palette and lifts contrast for any text that passes over
-            the brighter illuminated surfaces of the glass. */}
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(5, 8, 17, 0.35) 0%, rgba(5, 8, 17, 0.45) 100%)",
-          }}
-        />
       </div>
 
       {/* Content pulled up by exactly the sticky height so the first

@@ -13,61 +13,99 @@ import Testimonials from "@/components/sections/Testimonials";
 import Insights from "@/components/sections/Insights";
 import FAQ from "@/components/sections/FAQ";
 import LifeAtTelesix from "@/components/sections/LifeAtTelesix";
-import NextSteps from "@/components/sections/NextSteps";
 import Footer from "@/components/sections/Footer";
-
-/* Page structure — B2B BPO template (Dec 2026 pivot).
-   Modeled on Concentrix / TP / Vertex home pages:
-      1. Hero (declarative, short)
-      2. Trusted-by logos strip
-      3. Scale metrics ("Beyond numbers")
-      4. Value pillars ("How we deliver value")
-      5. Six capabilities (services grid)
-      6. Industries we serve
-      7. Outcomes (case studies with hard %s)
-      8. Why Telesix
-      9. Testimonials
-     10. Insights
-     11. FAQ
-     12. Final CTA / enquiry
-
-   Flow: who → scale → how → what → who-we-serve → proof → why-us →
-         voices → thinking → questions → act.
-
-   Removed in the pivot: ClockWidget, TimelineController, SimTimeProvider,
-   and all day-in-the-life narrative sections. */
 
 export default function Page() {
   return (
     <main className="relative">
       <Nav />
 
-      {/* Hero stays outside the shared backdrop — it owns its own
-          black surface + Globe3D. */}
+      {/* Hero section */}
       <Hero />
 
-      {/* ScrollBackground wraps every post-hero section so a single
-          sticky sapphire-glass backdrop spans Scale → FinalCTA. Content
-          sections scroll normally on top of the pinned backdrop while
-          the backdrop image translates vertically to reveal different
-          portions of the glass sculpture. */}
       <ScrollBackground>
-        <ScaleMetrics />
-        <AIShift />
-        <ValuePillars />
 
+        {/* Shared dark background:
+            Beyond Numbers + AI Shift + Value Pillars */}
+        <div
+          className="relative isolate overflow-hidden rounded-none"
+          style={{
+            borderRadius: 0,
+            background: `
+              radial-gradient(
+                65% 55% at 15% 100%,
+                rgba(67, 122, 143, 0.18) 0%,
+                transparent 70%
+              ),
+              radial-gradient(
+                60% 50% at 85% 100%,
+                rgba(101, 65, 187, 0.20) 0%,
+                transparent 70%
+              ),
+              linear-gradient(
+                180deg,
+                #000000 0%,
+                #040143 20%,
+                #232B5E 55%,
+                #19204A 80%,
+                #111632 100%
+              )
+            `,
+          }}
+        >
+          {/* Beyond Numbers */}
+          <ScaleMetrics />
+
+          {/* AI Shift — expanded card width */}
+          <div className="relative w-full mx-auto max-w-[1600px] px-4 md:px-6 lg:px-8">
+            <AIShift />
+          </div>
+
+          {/* Value Pillars */}
+          <ValuePillars />
+        </div>
+
+        {/* Capabilities, Industries, Outcomes, Why Telesix */}
         <SharedLightDarkProvider>
-          <div id="capabilities"><EverythingOneTeam /></div>
-          <div id="industries"><Industries /></div>
-          <div id="outcomes"><Outcomes /></div>
-          <div id="why"><WhyBrands /></div>
+
+          <div id="capabilities">
+            <EverythingOneTeam />
+          </div>
+
+          <div id="industries">
+            <Industries />
+          </div>
+
+          <div id="outcomes">
+            <Outcomes />
+          </div>
+
+          <div id="why">
+            <WhyBrands />
+          </div>
+
           <Testimonials />
-          <div id="insights"><Insights /></div>
-          <FAQ />
+
         </SharedLightDarkProvider>
 
-        <LifeAtTelesix />
-        <NextSteps />
+        {/* Shared light background:
+            Insights + FAQ + Life at Telesix */}
+        <div
+          className="relative"
+          style={{
+            background:
+              "linear-gradient(180deg, #FFFFFF 0%, #e4edfb 100%)",
+          }}
+        >
+          <div id="insights">
+            <Insights />
+          </div>
+
+          <FAQ />
+
+          <LifeAtTelesix />
+        </div>
+
       </ScrollBackground>
 
       <Footer />
