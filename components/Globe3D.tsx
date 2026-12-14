@@ -1783,6 +1783,18 @@ export default function Globe3D({ scrollYProgress, offsetX, showCities = true, s
         }}
         onCreated={({ gl }) => {
           gl.setClearColor(0x000000, 0); // transparent clear
+          // Signal to Preloader once the first frame has painted so the
+          // preloader doesn't dismiss into a blank black screen while the
+          // globe is still mounting / triangulating. Wait two rAF ticks:
+          // first schedules the paint, second fires after it has landed.
+          if (typeof window !== "undefined") {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                (window as unknown as { __globeReady?: boolean }).__globeReady = true;
+                window.dispatchEvent(new CustomEvent("telesix:globe-ready"));
+              });
+            });
+          }
         }}
         style={{ background: "transparent" }}
       >

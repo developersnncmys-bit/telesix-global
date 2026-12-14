@@ -32,8 +32,8 @@ const NODE_RADIUS = 1.9  * U;             // 60.8 — centre-to-centre distance
 const ICON_SIZE   = 5.55 * U;             // 177.6
 
 const DURATION_S      = 1.1;
-const MIN_VISIBLE_MS  = 1000;
-const FADE_MS         = 350;
+const MIN_VISIBLE_MS  = 400;
+const FADE_MS         = 200;
 
 // Six nodes, upright-first, clockwise. Order matches brand p.12 numbering.
 const NODES = [
@@ -53,33 +53,60 @@ export default function Preloader() {
 
   useEffect(() => {
     const mountedAt = performance.now();
+    // Hard cap in case the globe never signals ready (slow device, WebGL
+    // disabled, etc.) — preloader still dismisses eventually.
+    const MAX_WAIT_MS = 4000;
 
+    let beginDismissCalled = false;
     const beginDismiss = () => {
+      if (beginDismissCalled) return;
+      beginDismissCalled = true;
+
       const waited = performance.now() - mountedAt;
       const remaining = Math.max(0, MIN_VISIBLE_MS - waited);
       window.setTimeout(() => {
         setFading(true);
         document.body.style.overflow = "";
-        // Signal downstream components (e.g. Hero) that intro is done so
-        // their reveal animations run *after* the preloader, not under it.
         (window as unknown as { __preloaderDone?: boolean }).__preloaderDone = true;
         window.dispatchEvent(new CustomEvent("telesix:preloader-done"));
         window.setTimeout(() => setMounted(false), FADE_MS);
       }, remaining);
     };
 
+    // Dismiss only once BOTH window `load` has fired AND the globe has
+    // painted its first frame. Text reveals were previously beating the
+    // globe to the viewport because this only waited on `load`.
+    let loadFired = document.readyState === "complete";
+    let globeReady =
+      (window as unknown as { __globeReady?: boolean }).__globeReady === true;
+
+    const tryDismiss = () => {
+      if (loadFired && globeReady) beginDismiss();
+    };
+
+    const onLoad = () => {
+      loadFired = true;
+      tryDismiss();
+    };
+    const onGlobeReady = () => {
+      globeReady = true;
+      tryDismiss();
+    };
+
     document.body.style.overflow = "hidden";
 
-    if (document.readyState === "complete") {
-      beginDismiss();
-      return () => {
-        document.body.style.overflow = "";
-      };
-    }
+    if (!loadFired) window.addEventListener("load", onLoad, { once: true });
+    if (!globeReady) window.addEventListener("telesix:globe-ready", onGlobeReady, { once: true });
 
-    window.addEventListener("load", beginDismiss, { once: true });
+    // Belt-and-braces fallback.
+    const maxTimer = window.setTimeout(beginDismiss, MAX_WAIT_MS);
+
+    tryDismiss();
+
     return () => {
-      window.removeEventListener("load", beginDismiss);
+      window.removeEventListener("load", onLoad);
+      window.removeEventListener("telesix:globe-ready", onGlobeReady);
+      window.clearTimeout(maxTimer);
       document.body.style.overflow = "";
     };
   }, []);
