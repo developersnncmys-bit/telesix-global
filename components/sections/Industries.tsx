@@ -11,8 +11,6 @@ type Industry = {
   hex: string;
 };
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-
 const INDUSTRIES: Industry[] = [
   {
     name: "Banking & Financial Services",
@@ -110,10 +108,10 @@ export default function Industries() {
 
         {/* Section header */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, y: 60, scale: 0.94, filter: "blur(10px)" }}
+          whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
           viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.8, ease: EASE }}
+          transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
           className="flex flex-col items-center text-center mb-16"
         >
           <div
@@ -150,15 +148,25 @@ export default function Industries() {
             return (
               <motion.article
                 key={ind.name}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{
+                  opacity: 0,
+                  y: 50,
+                  scale: 0.92,
+                  filter: "blur(10px)",
+                }}
+                whileInView={{
+                  opacity: 1,
+                  y: 0,
+                  scale: 1,
+                  filter: "blur(0px)",
+                }}
                 viewport={{ once: true, margin: "-60px" }}
                 transition={{
-                  duration: 0.55,
-                  delay: (i % 5) * 0.06,
-                  ease: EASE,
+                  duration: 0.95,
+                  delay: (i % 5) * 0.09,
+                  ease: [0.16, 1, 0.3, 1],
                 }}
-                whileHover={{ y: -4 }}
+                whileHover={{ y: -4, transition: { duration: 0.3 } }}
                 className="
                   group
                   relative

@@ -110,10 +110,10 @@ export default function Testimonials() {
       <div className="relative mx-auto max-w-[1280px] px-6 lg:px-10">
         {/* Section header — centered stack: eyebrow → headline → lead */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, y: 60, scale: 0.95, filter: "blur(10px)" }}
+          whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
           viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.8, ease: EASE }}
+          transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
           className="flex flex-col items-center text-center mb-10"
         >
           <div className="text-eyebrow mb-5" style={{ color: "#FFFFFF" }}>

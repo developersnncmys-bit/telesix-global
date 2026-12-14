@@ -219,10 +219,11 @@ export default function Nav() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
-  // True when a section tagged `data-nav-theme="light"` is crossing the
-  // top band of the viewport (behind the nav). Flips the nav from the
-  // default dark palette (white text, black backdrop on scroll) to a
-  // light palette (dark text, white backdrop on scroll).
+  // True when NO section tagged `data-nav-theme="dark"` is crossing the
+  // top band of the viewport (behind the nav). Nav defaults to the
+  // light palette (dark text, white backdrop on scroll) everywhere;
+  // dark-tagged sections (hero, LifeAtTelesix) override back to the
+  // dark palette (white text, black backdrop on scroll).
   const [isLight, setIsLight] = useState(false);
   // Measured left offset (in px, from viewport left) of the active
   // trigger button — so each dropdown sits directly under the nav item
@@ -278,28 +279,28 @@ export default function Nav() {
 
   useEffect(() => {
     // Nav-height band at the top of the viewport (header is ~80px tall:
-    // py-2 + the h-14/h-16 logo). A light section is "behind the nav"
+    // py-2 + the h-14/h-16 logo). A dark section is "behind the nav"
     // when any part of it crosses that band.
     const NAV_BAND = 90;
-    const lightSections = () =>
-      Array.from(document.querySelectorAll<HTMLElement>("[data-nav-theme='light']"));
+    const darkSections = () =>
+      Array.from(document.querySelectorAll<HTMLElement>("[data-nav-theme='dark']"));
 
     const onScroll = () => {
       const hero = document.getElementById("top");
       if (hero) setScrolled(hero.getBoundingClientRect().bottom <= 80);
 
-      // Flip to light palette when any tagged section is currently
-      // crossing the top NAV_BAND of the viewport.
-      const sections = lightSections();
-      let light = false;
+      // Default to the light palette. Flip to dark only when a tagged
+      // section is currently crossing the top NAV_BAND of the viewport.
+      const sections = darkSections();
+      let dark = false;
       for (const s of sections) {
         const r = s.getBoundingClientRect();
         if (r.top < NAV_BAND && r.bottom > 0) {
-          light = true;
+          dark = true;
           break;
         }
       }
-      setIsLight(light);
+      setIsLight(!dark);
 
       const y = window.scrollY;
       const dy = y - lastScrollY.current;

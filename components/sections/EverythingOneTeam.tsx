@@ -1,5 +1,7 @@
 "use client";
 
+import { Reveal, RevealGroup, RevealItem } from "@/components/Reveal";
+
 const capabilities = [
   {
     num: "01",
@@ -197,18 +199,25 @@ export default function EverythingOneTeam() {
       <div className="relative mx-auto w-full max-w-[1360px] px-6 md:px-8 lg:px-10">
 
         {/* Centred section heading */}
-        <div className="flex flex-col items-center text-center mb-10 lg:mb-14">
-
+        <RevealGroup
+          className="flex flex-col items-center text-center mb-10 lg:mb-14"
+          margin="-100px"
+          stagger={0.14}
+        >
           {/* Eyebrow */}
-          <div
+          <RevealItem
+            as="div"
             className="text-eyebrow mb-4"
             style={{ color: "#0B1221" }}
           >
             What we do
-          </div>
+          </RevealItem>
 
           {/* Main heading */}
-          <h2
+          <RevealItem
+            as="h2"
+            y={60}
+            blur={12}
             className="
               headline
               text-[40px]
@@ -236,10 +245,11 @@ export default function EverythingOneTeam() {
             >
               delivered as one.
             </span>
-          </h2>
+          </RevealItem>
 
           {/* Section description */}
-          <p
+          <RevealItem
+            as="p"
             className="
               mt-5
               text-black
@@ -255,9 +265,9 @@ export default function EverythingOneTeam() {
             analytics — run end-to-end by one named Telesix
             team, with one SLA, one invoice and one weekly
             scorecard.
-          </p>
+          </RevealItem>
 
-        </div>
+        </RevealGroup>
 
         {/* Main three-column layout */}
         <div
@@ -272,7 +282,7 @@ export default function EverythingOneTeam() {
         >
 
           {/* Left three services */}
-          <div
+          <RevealGroup
             className="
               grid grid-rows-3
               gap-3 lg:gap-4
@@ -280,17 +290,22 @@ export default function EverythingOneTeam() {
               lg:col-start-1
               lg:row-start-1
             "
+            margin="-80px"
+            stagger={0.12}
           >
             {capabilities.slice(0, 3).map((capability) => (
-              <ServiceCard
-                key={capability.num}
-                capability={capability}
-              />
+              <RevealItem key={capability.num}>
+                <ServiceCard capability={capability} />
+              </RevealItem>
             ))}
-          </div>
+          </RevealGroup>
 
           {/* Existing centre image */}
-          <div
+          <Reveal
+            y={70}
+            blur={12}
+            duration={1.1}
+            delay={0.15}
             className="
               group relative
               overflow-hidden
@@ -332,10 +347,10 @@ export default function EverythingOneTeam() {
                 to-white/5
               "
             />
-          </div>
+          </Reveal>
 
           {/* Right three services */}
-          <div
+          <RevealGroup
             className="
               grid grid-rows-3
               gap-3 lg:gap-4
@@ -343,14 +358,16 @@ export default function EverythingOneTeam() {
               lg:col-start-3
               lg:row-start-1
             "
+            margin="-80px"
+            stagger={0.12}
+            delayChildren={0.15}
           >
             {capabilities.slice(3, 6).map((capability) => (
-              <ServiceCard
-                key={capability.num}
-                capability={capability}
-              />
+              <RevealItem key={capability.num}>
+                <ServiceCard capability={capability} />
+              </RevealItem>
             ))}
-          </div>
+          </RevealGroup>
 
         </div>
       </div>

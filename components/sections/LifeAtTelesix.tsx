@@ -2,33 +2,42 @@
 
 import { motion } from "framer-motion";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-
 export default function LifeAtTelesix() {
   return (
     <section
-      data-nav-theme="light"
-      className="relative py-12 lg:py-14 overflow-hidden"
+      data-nav-theme="dark"
+      className="relative py-20 lg:py-28 overflow-hidden"
       style={{
-        background: "transparent",
-        color: "#0B1221",
+        background: `
+          radial-gradient(
+            65% 55% at 15% 100%,
+            rgba(67, 122, 143, 0.25) 0%,
+            transparent 70%
+          ),
+          radial-gradient(
+            60% 50% at 85% 100%,
+            rgba(101, 65, 187, 0.22) 0%,
+            transparent 70%
+          ),
+          linear-gradient(
+            180deg,
+            #040143 0%,
+            #0B1A5C 40%,
+            #1A3B8E 100%
+          )
+        `,
+        color: "#FFFFFF",
       }}
     >
       <div className="relative mx-auto max-w-[1360px] px-6 lg:px-10">
 
         {/* Closing CTA */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, y: 60, scale: 0.95, filter: "blur(10px)" }}
+          whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
           viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.8, ease: EASE }}
-          className="
-            flex flex-col
-            md:flex-row
-            md:items-center
-            md:justify-between
-            gap-8
-          "
+          transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col items-center text-center gap-10"
         >
           {/* Heading */}
           <h3
@@ -42,15 +51,15 @@ export default function LifeAtTelesix() {
             style={{
               fontFamily: "var(--font-hero), system-ui, sans-serif",
               fontWeight: 700,
-              color: "#0B1221",
+              color: "#FFFFFF",
             }}
           >
             Take your{" "}
             <span
               className="
                 bg-gradient-to-r
-                from-[#3D50D0]
-                to-[#488865]
+                from-[#7FB8CE]
+                to-[#9BAEE6]
                 bg-clip-text
                 text-transparent
                 pb-[0.1em]
@@ -60,8 +69,8 @@ export default function LifeAtTelesix() {
             </span>
           </h3>
 
-          {/* CTA buttons */}
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          {/* CTA buttons — centered below heading */}
+          <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
 
             {/* Primary button */}
             <a
@@ -75,9 +84,9 @@ export default function LifeAtTelesix() {
                 py-3.5
                 text-[15px]
                 font-semibold
-                text-white
-                bg-[#0B1221]
-                hover:bg-[#1A2340]
+                text-[#0B1221]
+                bg-white
+                hover:bg-[#F2F4FA]
                 transition-colors
               "
             >
@@ -97,13 +106,13 @@ export default function LifeAtTelesix() {
                 text-[15px]
                 font-semibold
                 border
-                text-[#0B1221]
-                hover:bg-[#0B1221]
-                hover:text-white
+                text-white
+                hover:bg-white
+                hover:text-[#0B1221]
                 transition-colors
               "
               style={{
-                borderColor: "rgba(11, 18, 33, 0.3)",
+                borderColor: "rgba(255, 255, 255, 0.4)",
               }}
             >
               Start your enquiry

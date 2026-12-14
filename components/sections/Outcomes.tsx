@@ -60,13 +60,23 @@ function OutcomeCard({
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{
+        opacity: 0,
+        y: 70,
+        scale: 0.93,
+        filter: "blur(12px)",
+      }}
+      whileInView={{
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        filter: "blur(0px)",
+      }}
       viewport={{ once: true, amount: 0.1 }}
       transition={{
-        duration: 0.7,
-        delay: index * 0.12,
-        ease: EASE,
+        duration: 1.1,
+        delay: index * 0.14,
+        ease: [0.16, 1, 0.3, 1],
       }}
       onHoverStart={() => setIsHovered(true)}
       onHoverEnd={() => setIsHovered(false)}
@@ -78,7 +88,7 @@ function OutcomeCard({
           setIsFocused(false);
         }
       }}
-      className="relative isolate w-full h-[460px] lg:h-[480px] rounded-[28px] overflow-hidden bg-[#0B1221]"
+      className="relative isolate w-full h-[520px] lg:h-[560px] rounded-[28px] overflow-hidden bg-[#0B1221]"
     >
       {/* Full-cover background photograph */}
 
@@ -294,17 +304,27 @@ export default function Outcomes() {
         `,
       }}
     >
-      <div className="relative mx-auto max-w-[1280px] px-6 lg:px-10">
+      <div className="relative mx-auto max-w-[1360px] px-6 lg:px-10">
 
         {/* Section heading — updated white text */}
 
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{
+            opacity: 0,
+            y: 60,
+            scale: 0.95,
+            filter: "blur(10px)",
+          }}
+          whileInView={{
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            filter: "blur(0px)",
+          }}
           viewport={{ once: true, amount: 0.1 }}
           transition={{
-            duration: 0.8,
-            ease: EASE,
+            duration: 1,
+            ease: [0.16, 1, 0.3, 1],
           }}
           className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-end mb-14"
         >

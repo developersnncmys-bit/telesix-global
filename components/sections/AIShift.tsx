@@ -46,29 +46,19 @@ export default function AIShift() {
     <section
       className="relative isolate overflow-hidden rounded-[28px]"
       style={{
-        background: `
-          radial-gradient(
-            ellipse at 85% 25%,
-            rgba(80, 100, 220, 0.16),
-            transparent 55%
-          ),
-          linear-gradient(
-            115deg,
-            #FFFFFF 0%,
-            #fafbff 45%,
-            #eff9fc 65%,
-            #9bbeff 100%
-          )
-        `,
+        backgroundImage: "url('/card.png')",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
       }}
     >
       <div className="relative mx-auto max-w-[1280px] px-6 lg:px-10 pt-12 lg:pt-14 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
         {/* Left column */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, y: 60, scale: 0.94, filter: "blur(10px)" }}
+          whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
           viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.8, ease: EASE }}
+          transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
           className="lg:col-span-5 lg:pb-12"
         >
           <div
@@ -202,15 +192,15 @@ export default function AIShift() {
 
         {/* Right column — iPad mockup */}
         <motion.div
-          initial={{ opacity: 0, y: 32 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, y: 70, scale: 0.93, filter: "blur(12px)" }}
+          whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
           viewport={{ once: true, margin: "-100px" }}
           transition={{
-            duration: 0.9,
-            delay: 0.1,
-            ease: EASE,
+            duration: 1.1,
+            delay: 0.15,
+            ease: [0.16, 1, 0.3, 1],
           }}
-          className="lg:col-span-7 flex items-end justify-center lg:justify-end lg:-mr-10 xl:-mr-20"
+          className="lg:col-span-7 flex items-center justify-center lg:justify-end lg:-mr-10 xl:-mr-20"
         >
           <TabletMockup />
         </motion.div>
@@ -286,7 +276,7 @@ function TabletMockup() {
 
   return (
     <div
-      className="relative w-full max-w-[950px] mx-auto -mb-10 lg:-mb-14"
+      className="relative w-full max-w-[580px] mx-auto"
       style={{ aspectRatio: "3 / 2" }}
     >
       {/* iPad frame and hands */}
@@ -297,14 +287,14 @@ function TabletMockup() {
         className="absolute inset-0 w-full h-full object-contain z-10 pointer-events-none select-none"
       />
 
-      {/* iPad screen content */}
+      {/* Laptop screen content */}
       <div
         className="absolute overflow-hidden bg-white"
         style={{
-          left: "25.4%",
-          top: "18.8%",
-          width: "49.5%",
-          height: "51%",
+          left: "15%",
+          top: "10.5%",
+          width: "70%",
+          height: "66%",
         }}
       >
         <div

@@ -65,10 +65,10 @@ export default function ScaleMetrics() {
     <section className="relative py-14 lg:py-16 overflow-hidden bg-transparent">
       <div className="relative mx-auto max-w-[1360px] px-6 lg:px-10">
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, y: 60, scale: 0.94, filter: "blur(10px)" }}
+          whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
           viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.8, ease: EASE }}
+          transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
           className="flex flex-col items-center text-center"
         >
           <div
@@ -152,13 +152,23 @@ export default function ScaleMetrics() {
             return (
               <motion.div
                 key={m.l}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{
+                  opacity: 0,
+                  y: 50,
+                  scale: 0.9,
+                  filter: "blur(10px)",
+                }}
+                whileInView={{
+                  opacity: 1,
+                  y: 0,
+                  scale: 1,
+                  filter: "blur(0px)",
+                }}
                 viewport={{ once: true, margin: "-60px" }}
                 transition={{
-                  duration: 0.6,
-                  delay: i * 0.08,
-                  ease: EASE,
+                  duration: 0.95,
+                  delay: i * 0.1,
+                  ease: [0.16, 1, 0.3, 1],
                 }}
                 className="flex flex-col items-center text-center px-2"
               >

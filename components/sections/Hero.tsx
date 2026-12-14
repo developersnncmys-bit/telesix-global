@@ -47,6 +47,7 @@ export default function Hero() {
     <section
       ref={ref}
       id="top"
+      data-nav-theme="dark"
       className="relative w-full bg-black"
       style={{ height: "220vh" }}
     >

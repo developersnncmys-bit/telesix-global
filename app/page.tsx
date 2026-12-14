@@ -3,6 +3,7 @@ import ScrollBackground from "@/components/ScrollBackground";
 import { SharedLightDarkProvider } from "@/components/SharedLightDarkProvider";
 import Hero from "@/components/sections/Hero";
 import ScaleMetrics from "@/components/sections/ScaleMetrics";
+import WhoWeAre from "@/components/sections/WhoWeAre";
 import AIShift from "@/components/sections/AIShift";
 import ValuePillars from "@/components/sections/ValuePillars";
 import EverythingOneTeam from "@/components/sections/EverythingOneTeam";
@@ -53,11 +54,14 @@ export default function Page() {
             `,
           }}
         >
+          {/* Who we are */}
+          <WhoWeAre />
+
           {/* Beyond Numbers */}
           <ScaleMetrics />
 
           {/* AI Shift — expanded card width */}
-          <div className="relative w-full mx-auto max-w-[1600px] px-4 md:px-6 lg:px-8">
+          <div className="relative w-full mx-auto max-w-[1460px] px-4 md:px-6 lg:px-8">
             <AIShift />
           </div>
 

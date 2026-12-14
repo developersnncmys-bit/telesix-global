@@ -140,13 +140,29 @@ export default function ValuePillars() {
             return (
               <motion.div
                 key={p.title}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial="hidden"
+                whileInView="visible"
                 viewport={{ once: true, margin: "-60px" }}
-                transition={{
-                  duration: 0.6,
-                  delay: i * 0.08,
-                  ease: EASE,
+                variants={{
+                  hidden: {
+                    opacity: 0,
+                    y: 70,
+                    scale: 0.88,
+                    filter: "blur(14px)",
+                  },
+                  visible: {
+                    opacity: 1,
+                    y: 0,
+                    scale: 1,
+                    filter: "blur(0px)",
+                    transition: {
+                      duration: 1.1,
+                      delay: i * 0.16,
+                      ease: [0.16, 1, 0.3, 1],
+                      staggerChildren: 0.12,
+                      delayChildren: i * 0.16 + 0.35,
+                    },
+                  },
                 }}
                 className="group relative rounded-[28px] overflow-hidden flex flex-col items-center justify-center p-6 h-[170px]"
                 style={{
@@ -163,9 +179,11 @@ export default function ValuePillars() {
                     "0 8px 32px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(255,255,255,0.06)",
                 }}
                 whileHover={{
+                  y: -4,
                   borderColor: "rgba(255,255,255,0.4)",
                   boxShadow:
-                    "0 12px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.5), inset 0 -1px 0 rgba(255,255,255,0.12)",
+                    "0 18px 44px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.5), inset 0 -1px 0 rgba(255,255,255,0.12)",
+                  transition: { duration: 0.4, ease: EASE },
                 }}
               >
                 {/* Subtle glass reflection — top edge only, does not wash icons */}
@@ -179,14 +197,41 @@ export default function ValuePillars() {
                 />
 
                 {/* Gradient icon */}
-                <div className="relative z-10">
+                <motion.div
+                  className="relative z-10"
+                  variants={{
+                    hidden: { opacity: 0, y: 20, scale: 0.6 },
+                    visible: {
+                      opacity: 1,
+                      y: 0,
+                      scale: 1,
+                      transition: {
+                        duration: 0.8,
+                        ease: [0.16, 1, 0.3, 1],
+                      },
+                    },
+                  }}
+                >
                   <Icon />
-                </div>
+                </motion.div>
 
                 {/* Card title */}
-                <div className="relative z-10 mt-4 text-white text-[16px] font-semibold text-center leading-tight">
+                <motion.div
+                  className="relative z-10 mt-4 text-white text-[16px] font-semibold text-center leading-tight"
+                  variants={{
+                    hidden: { opacity: 0, y: 14 },
+                    visible: {
+                      opacity: 1,
+                      y: 0,
+                      transition: {
+                        duration: 0.7,
+                        ease: [0.16, 1, 0.3, 1],
+                      },
+                    },
+                  }}
+                >
                   {p.title}
-                </div>
+                </motion.div>
               </motion.div>
             );
           })}
@@ -197,35 +242,44 @@ export default function ValuePillars() {
           {PILLARS.map((p, i) => (
             <motion.div
               key={p.statBig}
-              initial={{
-                opacity: 0,
-                y: 40,
-                scale: 0.85,
-              }}
-              whileInView={{
-                opacity: 1,
-                y: 0,
-                scale: 1,
-              }}
+              initial="hidden"
+              whileInView="visible"
               viewport={{ once: true, margin: "-80px" }}
-              transition={{
-                duration: 0.75,
-                delay: i * 0.25,
-                ease: EASE,
+              variants={{
+                hidden: {
+                  opacity: 0,
+                  y: 60,
+                  scale: 0.9,
+                  filter: "blur(10px)",
+                },
+                visible: {
+                  opacity: 1,
+                  y: 0,
+                  scale: 1,
+                  filter: "blur(0px)",
+                  transition: {
+                    duration: 1,
+                    delay: i * 0.14,
+                    ease: [0.16, 1, 0.3, 1],
+                    staggerChildren: 0.14,
+                    delayChildren: i * 0.14 + 0.25,
+                  },
+                },
               }}
               className="flex flex-col items-center text-center px-2"
             >
               <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{
-                  once: true,
-                  margin: "-80px",
-                }}
-                transition={{
-                  duration: 0.5,
-                  delay: i * 0.25 + 0.2,
-                  ease: EASE,
+                variants={{
+                  hidden: { opacity: 0, y: 24, scale: 0.85 },
+                  visible: {
+                    opacity: 1,
+                    y: 0,
+                    scale: 1,
+                    transition: {
+                      duration: 0.8,
+                      ease: [0.16, 1, 0.3, 1],
+                    },
+                  },
                 }}
                 className="text-white text-[38px] lg:text-[44px] font-extrabold leading-none mb-3"
                 style={{
@@ -237,16 +291,16 @@ export default function ValuePillars() {
               </motion.div>
 
               <motion.p
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                viewport={{
-                  once: true,
-                  margin: "-80px",
-                }}
-                transition={{
-                  duration: 0.5,
-                  delay: i * 0.25 + 0.4,
-                  ease: EASE,
+                variants={{
+                  hidden: { opacity: 0, y: 14 },
+                  visible: {
+                    opacity: 1,
+                    y: 0,
+                    transition: {
+                      duration: 0.7,
+                      ease: [0.16, 1, 0.3, 1],
+                    },
+                  },
                 }}
                 className="text-white/70 text-[13px] leading-[1.5] font-light max-w-[200px]"
               >

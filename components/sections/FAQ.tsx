@@ -63,12 +63,23 @@ export default function FAQ() {
             anchored while the long list scrolls. */}
         <div className="lg:col-span-3 lg:sticky lg:top-28">
           <motion.h2
+            initial={{ opacity: 0, y: 60, scale: 0.94, filter: "blur(12px)" }}
+            whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+            viewport={{ once: true, margin: "-80px" }}
+            transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
             style={{ fontFamily: "var(--font-hero), system-ui, sans-serif" }}
             className="text-[72px] md:text-[96px] leading-[0.95] tracking-[-0.03em] font-bold bg-gradient-to-r from-[#3D50D0] to-[#488865] bg-clip-text text-transparent"
           >
             F.A.Q
           </motion.h2>
-          <motion.p style={{ color: "#595959" }} className="mt-6 max-w-[220px] text-sm leading-relaxed font-medium">
+          <motion.p
+            initial={{ opacity: 0, y: 30, filter: "blur(8px)" }}
+            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            viewport={{ once: true, margin: "-80px" }}
+            transition={{ duration: 0.9, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+            style={{ color: "#595959" }}
+            className="mt-6 max-w-[220px] text-sm leading-relaxed font-medium"
+          >
             Straightforward answers, so you can move forward with confidence.
           </motion.p>
         </div>
@@ -77,13 +88,37 @@ export default function FAQ() {
             dot is the open/closed affordance (solid when open, faint when
             closed) rather than the old ± glyph. */}
         <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-80px" }}
+          variants={{
+            hidden: {},
+            visible: {
+              transition: {
+                staggerChildren: 0.08,
+                delayChildren: 0.1,
+              },
+            },
+          }}
           style={{ borderColor: divider }}
           className="lg:col-span-6 divide-y border-y"
         >
           {faqs.map((f, i) => {
             const isOpen = open === i;
             return (
-              <motion.div key={i} style={{ borderColor: divider }}>
+              <motion.div
+                key={i}
+                variants={{
+                  hidden: { opacity: 0, y: 40, filter: "blur(8px)" },
+                  visible: {
+                    opacity: 1,
+                    y: 0,
+                    filter: "blur(0px)",
+                    transition: { duration: 0.85, ease: [0.16, 1, 0.3, 1] },
+                  },
+                }}
+                style={{ borderColor: divider }}
+              >
                 <button
                   onClick={() => setOpen(isOpen ? null : i)}
                   className="w-full flex items-center gap-6 py-5 text-left"
@@ -122,12 +157,20 @@ export default function FAQ() {
             a caption, not a second CTA. */}
         <div className="lg:col-span-3 lg:sticky lg:top-28">
           <motion.p
+            initial={{ opacity: 0, y: 30, filter: "blur(8px)" }}
+            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            viewport={{ once: true, margin: "-80px" }}
+            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
             style={{ color: strong }}
             className="text-[15px] leading-[1.45] max-w-[220px]"
           >
             Still have questions? Our team is here to help.
           </motion.p>
           <motion.a
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-80px" }}
+            transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
             href="mailto:hello@telesixglobal.com"
             style={{ color: accent }}
             className="mt-8 inline-flex items-center text-[11px] tracking-[0.3em] uppercase font-semibold"

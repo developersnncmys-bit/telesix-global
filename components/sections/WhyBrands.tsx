@@ -79,10 +79,10 @@ export default function WhyBrands() {
 
         {/* Section header */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, y: 60, scale: 0.95, filter: "blur(10px)" }}
+          whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
           viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.8, ease: EASE }}
+          transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
           className="flex flex-col items-center text-center"
         >
           <div
@@ -122,13 +122,23 @@ export default function WhyBrands() {
             return (
               <motion.article
                 key={p.num}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{
+                  opacity: 0,
+                  y: 50,
+                  scale: 0.93,
+                  filter: "blur(10px)",
+                }}
+                whileInView={{
+                  opacity: 1,
+                  y: 0,
+                  scale: 1,
+                  filter: "blur(0px)",
+                }}
                 viewport={{ once: true, amount: 0.05 }}
                 transition={{
-                  duration: 0.5,
-                  delay: (i % 3) * 0.07,
-                  ease: EASE,
+                  duration: 0.95,
+                  delay: (i % 3) * 0.1,
+                  ease: [0.16, 1, 0.3, 1],
                 }}
                 className="
                   group
