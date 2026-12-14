@@ -37,7 +37,7 @@ const CASES = [
       "FNOL triage, document verification and routing moved from manual to audited automation. 60% straight-through processing. $1.8M saved annually, with full regulator-ready audit trails.",
     capability: "Digital Transformation & Automation",
     industry: "Insurance",
-    image: "/insurance.webp",
+    image: "/Insurance.webp",
   },
 ];
 
