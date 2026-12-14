@@ -55,13 +55,14 @@ export default function AIShift() {
           linear-gradient(
             115deg,
             #FFFFFF 0%,
-            #F8FAFF 45%,
-            #E4EDFF 100%
+            #fafbff 45%,
+            #eff9fc 65%,
+            #9bbeff 100%
           )
         `,
       }}
     >
-      <div className="relative mx-auto max-w-[1280px] px-6 lg:px-10 pt-12 lg:pt-14 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+      <div className="relative mx-auto max-w-[1280px] px-6 lg:px-10 pt-12 lg:pt-14 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
         {/* Left column */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}
@@ -98,7 +99,7 @@ export default function AIShift() {
                 },
               },
             }}
-            className="text-[40px] md:text-[52px] lg:text-[60px] leading-[1.03] tracking-[-0.02em] font-semibold"
+            className="text-[34px] md:text-[44px] lg:text-[50px] leading-[1.05] tracking-[-0.02em] font-semibold"
             style={{
               fontFamily:
                 "var(--font-headline), var(--font-hero), system-ui",
@@ -106,7 +107,7 @@ export default function AIShift() {
           >
             <span style={{ color: "#0a0a0a" }}>
               {Array.from(
-                "AI is rewriting enterprise operations. "
+                "Most AI pilots never reach production. "
               ).map((char, i) => (
                 <motion.span
                   key={`l1-${i}`}
@@ -130,7 +131,7 @@ export default function AIShift() {
               className="font-light"
               style={{ color: TEAL }}
             >
-              {Array.from("Most won’t keep up.").map(
+              {Array.from("Yours shouldn’t be one of them.").map(
                 (char, i) => (
                   <motion.span
                     key={`l2-${i}`}
@@ -157,9 +158,9 @@ export default function AIShift() {
             className="mt-5 text-[15px] md:text-[16px] leading-[1.7] max-w-[480px] font-medium"
             style={{ color: "#000000" }}
           >
-            Find out how Telesix helps enterprises close the gap between AI
-            ambition and production — real deployments, governance baked in,
-            and outcomes measured every week, not every quarter.
+            Eighty percent of enterprise AI stalls before it ships. Telesix is
+            built for the twenty that doesn’t — real deployments, governance
+            baked in, and outcomes measured every week, not every quarter.
           </p>
 
           <a
@@ -194,7 +195,7 @@ export default function AIShift() {
             </span>
 
             <span className="transition-transform duration-500 ease-out group-hover:-translate-x-6">
-              Explore the shift
+              Beat the odds
             </span>
           </a>
         </motion.div>
@@ -209,7 +210,7 @@ export default function AIShift() {
             delay: 0.1,
             ease: EASE,
           }}
-          className="lg:col-span-7 flex justify-center lg:justify-end lg:-mr-10 xl:-mr-20"
+          className="lg:col-span-7 flex items-end justify-center lg:justify-end lg:-mr-10 xl:-mr-20"
         >
           <TabletMockup />
         </motion.div>
@@ -285,7 +286,7 @@ function TabletMockup() {
 
   return (
     <div
-      className="relative w-full max-w-[950px] mx-auto -mb-2 lg:-mb-2"
+      className="relative w-full max-w-[950px] mx-auto -mb-10 lg:-mb-14"
       style={{ aspectRatio: "3 / 2" }}
     >
       {/* iPad frame and hands */}

@@ -72,7 +72,7 @@ export default function ValuePillars() {
 
   return (
     <section
-      className="relative py-20 lg:py-24 overflow-hidden bg-transparent rounded-none"
+      className="relative py-12 lg:py-16 overflow-hidden bg-transparent rounded-none"
       style={{
         borderRadius: 0,
         borderBottomLeftRadius: 0,
@@ -133,7 +133,7 @@ export default function ValuePillars() {
         </motion.div>
 
         {/* Four frosted white glass cards */}
-        <div className="mt-12 lg:mt-14 grid grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="mt-8 lg:mt-10 grid grid-cols-2 lg:grid-cols-4 gap-5">
           {PILLARS.map((p, i) => {
             const Icon = p.icon;
 
@@ -148,33 +148,33 @@ export default function ValuePillars() {
                   delay: i * 0.08,
                   ease: EASE,
                 }}
-                className="group relative rounded-[32px] overflow-hidden flex flex-col items-center justify-center p-8 h-[220px]"
+                className="group relative rounded-[28px] overflow-hidden flex flex-col items-center justify-center p-6 h-[170px]"
                 style={{
                   background:
-                    "linear-gradient(145deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.78) 100%)",
+                    "linear-gradient(145deg, rgba(20,30,70,0.28) 0%, rgba(10,18,50,0.32) 100%)",
 
                   border:
-                    "1px solid rgba(255,255,255,0.65)",
+                    "1px solid rgba(255,255,255,0.18)",
 
-                  backdropFilter: "blur(24px)",
-                  WebkitBackdropFilter: "blur(24px)",
+                  backdropFilter: "blur(28px) saturate(140%)",
+                  WebkitBackdropFilter: "blur(28px) saturate(140%)",
 
                   boxShadow:
-                    "0 8px 24px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.8)",
+                    "0 8px 32px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(255,255,255,0.06)",
                 }}
                 whileHover={{
-                  borderColor: "#FFFFFF",
+                  borderColor: "rgba(255,255,255,0.4)",
                   boxShadow:
-                    "0 12px 32px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,1)",
+                    "0 12px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.5), inset 0 -1px 0 rgba(255,255,255,0.12)",
                 }}
               >
-                {/* Subtle glass reflection */}
+                {/* Subtle glass reflection — top edge only, does not wash icons */}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                  className="absolute inset-x-0 top-0 h-1/2 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500"
                   style={{
                     background:
-                      "linear-gradient(145deg, rgba(255,255,255,0.25), transparent)",
+                      "linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 100%)",
                   }}
                 />
 
@@ -184,7 +184,7 @@ export default function ValuePillars() {
                 </div>
 
                 {/* Card title */}
-                <div className="relative z-10 mt-6 text-[#0B1221] text-[17px] font-semibold text-center leading-tight">
+                <div className="relative z-10 mt-4 text-white text-[16px] font-semibold text-center leading-tight">
                   {p.title}
                 </div>
               </motion.div>
@@ -193,7 +193,7 @@ export default function ValuePillars() {
         </div>
 
         {/* Statistics */}
-        <div className="mt-16 lg:mt-20 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
+        <div className="mt-10 lg:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-8">
           {PILLARS.map((p, i) => (
             <motion.div
               key={p.statBig}
@@ -272,8 +272,8 @@ function GradStroke({ id }: { id: string }) {
         x2="1"
         y2="1"
       >
-        <stop offset="0%" stopColor="#3D50D0" />
-        <stop offset="100%" stopColor="#488865" />
+        <stop offset="0%" stopColor="#5B8DEF" />
+        <stop offset="100%" stopColor="#6EC5D8" />
       </linearGradient>
     </defs>
   );
@@ -284,12 +284,12 @@ function GradStroke({ id }: { id: string }) {
 function LayersIcon() {
   return (
     <svg
-      width="56"
-      height="56"
+      width="46"
+      height="46"
       viewBox="0 0 48 48"
       fill="none"
       stroke="url(#vp-grad-layers)"
-      strokeWidth="2.2"
+      strokeWidth="2.6"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -307,12 +307,12 @@ function LayersIcon() {
 function FlowIcon() {
   return (
     <svg
-      width="56"
-      height="56"
+      width="46"
+      height="46"
       viewBox="0 0 48 48"
       fill="none"
       stroke="url(#vp-grad-flow)"
-      strokeWidth="2.2"
+      strokeWidth="2.6"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -352,12 +352,12 @@ function FlowIcon() {
 function SparkIcon() {
   return (
     <svg
-      width="56"
-      height="56"
+      width="46"
+      height="46"
       viewBox="0 0 48 48"
       fill="none"
       stroke="url(#vp-grad-spark)"
-      strokeWidth="2.2"
+      strokeWidth="2.6"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -375,12 +375,12 @@ function SparkIcon() {
 function PersonIcon() {
   return (
     <svg
-      width="56"
-      height="56"
+      width="46"
+      height="46"
       viewBox="0 0 48 48"
       fill="none"
       stroke="url(#vp-grad-person)"
-      strokeWidth="2.2"
+      strokeWidth="2.6"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
