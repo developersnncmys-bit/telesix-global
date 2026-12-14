@@ -526,21 +526,37 @@ function buildContinentsGeometry(radius: number): THREE.BufferGeometry {
    rear-hemisphere particles are occluded by the opaque ocean sphere.
 ===================================================================== */
 function ContinentParticles() {
-  // Fibonacci-sampled, landmask-filtered, split by coast/interior.
-  const { coast, interior } = useMemo(() => sampleContinentLayers(1.004), []);
+  // Deferred sampling — on first mount sampleContinentLayers is NOT run
+  // inside useMemo (would block React's render phase for ~500ms+). Instead
+  // we read the cache; if empty, subscribe and let the module-level async
+  // sampler populate it off the hot path. Component re-renders when data
+  // arrives.
+  const [samples, setSamples] = useState<SampleData | null>(() => {
+    if (_continentCoastCache && _continentInteriorCache) {
+      return { coast: _continentCoastCache, interior: _continentInteriorCache };
+    }
+    return null;
+  });
   const { gl } = useThree();
   const dpr = gl.getPixelRatio();
 
+  useEffect(() => {
+    if (samples) return;
+    return subscribeContinentSamples(setSamples);
+  }, [samples]);
+
   const coastGeo = useMemo(() => {
+    if (!samples) return null;
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(coast, 3));
+    g.setAttribute("position", new THREE.BufferAttribute(samples.coast, 3));
     return g;
-  }, [coast]);
+  }, [samples]);
   const interiorGeo = useMemo(() => {
+    if (!samples) return null;
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(interior, 3));
+    g.setAttribute("position", new THREE.BufferAttribute(samples.interior, 3));
     return g;
-  }, [interior]);
+  }, [samples]);
 
   const coastUniforms = useMemo(
     () => ({ uSize: { value: 1.55 * dpr }, uOpacity: { value: 1.6 } }),
@@ -550,6 +566,8 @@ function ContinentParticles() {
     () => ({ uSize: { value: 1.20 * dpr }, uOpacity: { value: 0.53 } }),
     [dpr],
   );
+
+  if (!coastGeo || !interiorGeo) return null;
 
   return (
     <>

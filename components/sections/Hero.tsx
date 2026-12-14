@@ -37,12 +37,6 @@ export default function Hero() {
   const textOpacity = useTransform(scrollYProgress, [0.12, 0.25], [1, 0]);
   const textY = useTransform(scrollYProgress, [0.12, 0.3], [0, -40]);
 
-  /* Mount gate — Globe3D is now imported eagerly (not via next/dynamic)
-     so it needs a client-side mount check to avoid r3f hooks running
-     during SSR. Flips true immediately after hydration. */
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
   /* Reveal flag — flips true when the preloader finishes dismissing.
      Text animations and the globe's CSS opacity transition both wait on
      this so the user actually SEES the reveal instead of walking in
@@ -82,7 +76,7 @@ export default function Hero() {
             transition: "opacity 550ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
         >
-          {mounted && <Globe3D scrollYProgress={scrollYProgress} />}
+          <Globe3D scrollYProgress={scrollYProgress} />
         </div>
 
         <motion.div
