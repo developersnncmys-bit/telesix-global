@@ -1,8 +1,8 @@
 "use client";
 
 import { motion, useScroll, useTransform } from "framer-motion";
-import { useRef } from "react";
-import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
+import Globe3D from "../Globe3D";
 
 /**
  * Hero — B2B BPO declarative pitch (Dec 2026 rewrite).
@@ -16,17 +16,11 @@ import dynamic from "next/dynamic";
  * (headline / paragraph / CTAs) sits above the globe via z-10.
  */
 
-/* Globe3D is client-only (WebGL needs `window`); dynamic + ssr:false
-   avoids a hydration mismatch on the <Canvas> element.
-
-   .preload() is called at module eval so the Globe3D chunk fetch starts
-   as early as possible (during initial page parse) rather than waiting
-   for Hero to mount. Shaves ~1 network round-trip off the reveal in
-   production; in dev it also warms the webpack chunk compile. */
-const Globe3D = dynamic(() => import("../Globe3D"), { ssr: false });
-if (typeof window !== "undefined") {
-  (Globe3D as unknown as { preload?: () => void }).preload?.();
-}
+/* Globe3D is imported eagerly (not via next/dynamic) so its JS compiles
+   with the main page chunk instead of a separate lazy chunk. In dev the
+   lazy chunk could take 10–20s to compile on demand; eager import
+   trades a slightly larger main bundle for an instantly-mountable globe.
+   Hero is a "use client" component so this still only ships client-side. */
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -43,6 +37,30 @@ export default function Hero() {
   const textOpacity = useTransform(scrollYProgress, [0.12, 0.25], [1, 0]);
   const textY = useTransform(scrollYProgress, [0.12, 0.3], [0, -40]);
 
+  /* Mount gate — Globe3D is now imported eagerly (not via next/dynamic)
+     so it needs a client-side mount check to avoid r3f hooks running
+     during SSR. Flips true immediately after hydration. */
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  /* Reveal flag — flips true when the preloader finishes dismissing.
+     Text animations and the globe's CSS opacity transition both wait on
+     this so the user actually SEES the reveal instead of walking in
+     after it already finished under the preloader. */
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      (window as unknown as { __preloaderDone?: boolean }).__preloaderDone
+    ) {
+      setRevealed(true);
+      return;
+    }
+    const onDone = () => setRevealed(true);
+    window.addEventListener("telesix:preloader-done", onDone, { once: true });
+    return () => window.removeEventListener("telesix:preloader-done", onDone);
+  }, []);
+
   return (
     <section
       ref={ref}
@@ -53,9 +71,18 @@ export default function Hero() {
     >
       <div className="sticky top-0 h-screen w-full flex items-center overflow-hidden pt-[140px] pb-[60px] bg-black">
         {/* Globe3D — background layer. Camera push-in driven by
-            scrollYProgress (0.15 → 0.55). */}
-        <div className="absolute inset-0 z-0 pointer-events-none">
-          <Globe3D scrollYProgress={scrollYProgress} />
+            scrollYProgress (0.15 → 0.55). Opacity transitions via plain
+            CSS (NOT framer-motion) so Globe3D can mount at any time
+            without racing a motion component. The `mounted` gate avoids
+            running r3f hooks (useThree/useFrame) during SSR. */}
+        <div
+          className="absolute inset-0 z-0 pointer-events-none"
+          style={{
+            opacity: revealed ? 1 : 0,
+            transition: "opacity 550ms cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
+        >
+          {mounted && <Globe3D scrollYProgress={scrollYProgress} />}
         </div>
 
         <motion.div
@@ -64,13 +91,13 @@ export default function Hero() {
         >
           <motion.div
             initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
+            animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
             transition={{ duration: 0.55, ease: EASE }}
-            className="max-w-[1100px] -ml-[30px]"
+            className="max-w-[1100px] -ml-[10px]"
           >
             <h1
               style={{ fontFamily: "var(--font-hero), system-ui, sans-serif", fontWeight: 700 }}
-              className="text-[52px] md:text-[80px] lg:text-[108px] leading-[0.98] tracking-[-0.02em] text-white uppercase"
+              className="text-[40px] md:text-[60px] lg:text-[82px] leading-[1.1] tracking-[-0.02em] text-white"
             >
               Human expertise.
               <br />
@@ -90,7 +117,7 @@ export default function Hero() {
 
             <motion.p
               initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
+              animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
               transition={{ duration: 0.55, delay: 0.12, ease: EASE }}
               className="mt-8 max-w-[620px] text-[16px] md:text-[17px] leading-[1.7] text-white/80"
             >
@@ -102,7 +129,7 @@ export default function Hero() {
 
             <motion.div
               initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
+              animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
               transition={{ duration: 0.55, delay: 0.22, ease: EASE }}
               className="mt-10 flex flex-wrap items-center gap-3"
             >

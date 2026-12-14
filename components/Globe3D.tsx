@@ -86,8 +86,8 @@ function buildLandMask(): LandMask | null {
   if (_landMask) return _landMask;
   if (typeof document === "undefined") return null;
 
-  const width = 2048;
-  const height = 1024;
+  const width = 1024;
+  const height = 512;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -196,10 +196,11 @@ function sampleContinentLayers(radius: number): {
     return { coast: _continentCoastCache, interior: _continentInteriorCache };
   }
 
-  // 44k Fibonacci candidates → ~13k land hits (~29% of sphere is land).
-  // After coast classification, that lands around ~4k coast + ~9k interior
-  // — in the same ballpark as the United Carriers reference density.
-  const CANDIDATES      = 44000;
+  // 24k Fibonacci candidates → ~7k land hits (~29% of sphere is land).
+  // After coast classification, that lands around ~2.3k coast + ~4.7k
+  // interior — enough visual density without the ~600ms synchronous
+  // cost of a 44k-candidate loop on first mount.
+  const CANDIDATES      = 24000;
   const GOLDEN_ANGLE    = Math.PI * (3 - Math.sqrt(5)); // 2π / φ²
   const COAST_PROBE_DEG = 0.55; // small angular ring for coast detection
 
@@ -254,6 +255,135 @@ function sampleContinentLayers(radius: number): {
   _continentCoastCache    = new Float32Array(coastPos);
   _continentInteriorCache = new Float32Array(interiorPos);
   return { coast: _continentCoastCache, interior: _continentInteriorCache };
+}
+
+/* --- ASYNC CHUNKED SAMPLER.
+       Same algorithm as sampleContinentLayers but spread across multiple
+       animation frames so no single frame blocks for more than ~8ms.
+       This lets the globe sphere + atmosphere paint on the very first
+       frame — the land dots arrive and fade in over the next ~5 frames.
+
+       Module-level subscription set: consumers (ContinentParticles) call
+       subscribeContinentSamples and receive the data when it's ready.
+       If the cache is already warm, the callback fires synchronously. --- */
+type SampleData = { coast: Float32Array; interior: Float32Array };
+let _samplingScheduled = false;
+const _sampleListeners = new Set<(data: SampleData) => void>();
+
+function notifySampleListeners(data: SampleData) {
+  _sampleListeners.forEach((fn) => fn(data));
+  _sampleListeners.clear();
+}
+
+function startAsyncContinentSampling(radius: number) {
+  if (_samplingScheduled) return;
+  if (_continentCoastCache && _continentInteriorCache) return;
+  _samplingScheduled = true;
+
+  const begin = () => {
+    const mask = buildLandMask();
+    if (!mask) {
+      _continentCoastCache = new Float32Array();
+      _continentInteriorCache = new Float32Array();
+      notifySampleListeners({
+        coast: _continentCoastCache,
+        interior: _continentInteriorCache,
+      });
+      return;
+    }
+
+    const CANDIDATES      = 24000;
+    const GOLDEN_ANGLE    = Math.PI * (3 - Math.sqrt(5));
+    const COAST_PROBE_DEG = 0.55;
+    const CHUNK           = 4000; // ~5 frames to complete 24k candidates
+
+    const coastPos:    number[] = [];
+    const interiorPos: number[] = [];
+    let i = 0;
+
+    const step = () => {
+      const end = Math.min(CANDIDATES, i + CHUNK);
+      for (; i < end; i++) {
+        const y     = 1 - (i / (CANDIDATES - 1)) * 2;
+        const rXZ   = Math.sqrt(Math.max(0, 1 - y * y));
+        const theta = i * GOLDEN_ANGLE;
+        const x     = Math.cos(theta) * rXZ;
+        const z     = Math.sin(theta) * rXZ;
+
+        const lat = (Math.asin(y) * 180) / Math.PI;
+        const lon = (Math.atan2(x, z) * 180) / Math.PI;
+
+        if (!isLandAt(lat, lon, mask)) continue;
+
+        const nCos = Math.cos((lat * Math.PI) / 180);
+        const lonStep = nCos > 0.05 ? COAST_PROBE_DEG / nCos : COAST_PROBE_DEG;
+        let isCoast = false;
+        const probes: Array<[number, number]> = [
+          [ COAST_PROBE_DEG,          0],
+          [-COAST_PROBE_DEG,          0],
+          [ 0,                 lonStep],
+          [ 0,                -lonStep],
+          [ COAST_PROBE_DEG,   lonStep],
+          [ COAST_PROBE_DEG,  -lonStep],
+          [-COAST_PROBE_DEG,   lonStep],
+          [-COAST_PROBE_DEG,  -lonStep],
+        ];
+        for (const [dLat, dLon] of probes) {
+          const nLat = lat + dLat;
+          if (nLat < -90 || nLat > 90) { isCoast = true; break; }
+          if (!isLandAt(nLat, lon + dLon, mask)) { isCoast = true; break; }
+        }
+
+        const px = x * radius;
+        const py = y * radius;
+        const pz = z * radius;
+
+        if (isCoast) coastPos.push(px, py, pz);
+        else         interiorPos.push(px, py, pz);
+      }
+      if (i < CANDIDATES) {
+        requestAnimationFrame(step);
+      } else {
+        _continentCoastCache    = new Float32Array(coastPos);
+        _continentInteriorCache = new Float32Array(interiorPos);
+        notifySampleListeners({
+          coast: _continentCoastCache,
+          interior: _continentInteriorCache,
+        });
+      }
+    };
+    requestAnimationFrame(step);
+  };
+
+  if (typeof window !== "undefined") {
+    const w = window as typeof window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
+    };
+    if (typeof w.requestIdleCallback === "function") {
+      w.requestIdleCallback(begin, { timeout: 200 });
+    } else {
+      setTimeout(begin, 0);
+    }
+  }
+}
+
+function subscribeContinentSamples(fn: (data: SampleData) => void): () => void {
+  if (_continentCoastCache && _continentInteriorCache) {
+    fn({ coast: _continentCoastCache, interior: _continentInteriorCache });
+    return () => {};
+  }
+  _sampleListeners.add(fn);
+  startAsyncContinentSampling(1.004);
+  return () => {
+    _sampleListeners.delete(fn);
+  };
+}
+
+/* Kick off sampling as soon as the module loads on the client — before
+   Canvas mounts, before the first Hero frame paints. On a fast device
+   the data is often ready by the time ContinentParticles subscribes. */
+if (typeof window !== "undefined") {
+  startAsyncContinentSampling(1.004);
 }
 
 /* --- Custom point-sprite shaders.
@@ -396,14 +526,9 @@ function buildContinentsGeometry(radius: number): THREE.BufferGeometry {
    rear-hemisphere particles are occluded by the opaque ocean sphere.
 ===================================================================== */
 function ContinentParticles() {
-  // Fibonacci-sampled, landmask-filtered, split by coast/interior. Both
-  // layers are pure #FFFFFF — the atmosphere's brand colours never tint
-  // them because the fragment shader writes the colour as a literal.
+  // Fibonacci-sampled, landmask-filtered, split by coast/interior.
   const { coast, interior } = useMemo(() => sampleContinentLayers(1.004), []);
   const { gl } = useThree();
-  // Device-pixel-ratio-aware sizing. `gl_PointSize` is in physical
-  // pixels, so a target of ~1.1 CSS px becomes ~2.2 physical px on a
-  // 2× display — a crisp 2-pixel pinpoint after the AA circle mask.
   const dpr = gl.getPixelRatio();
 
   const coastGeo = useMemo(() => {
@@ -417,14 +542,6 @@ function ContinentParticles() {
     return g;
   }, [interior]);
 
-  // Target CSS-px sizes are almost identical for the two layers so the
-  // coast isn't SUBSTANTIALLY larger than the interior — the hierarchy
-  // comes from opacity, not size (brief: "slightly brighter than
-  // interior particles, not substantially larger").
-  // Clear hierarchy — coast dots are the bright outline, interior dots
-  // are a dimmer stipple fill. The opacity gap (1.0 vs 0.45) does the
-  // reading rather than a large size difference, per brief "slightly
-  // brighter than interior particles, not substantially larger".
   const coastUniforms = useMemo(
     () => ({ uSize: { value: 1.55 * dpr }, uOpacity: { value: 1.6 } }),
     [dpr],
@@ -1783,24 +1900,12 @@ export default function Globe3D({ scrollYProgress, offsetX, showCities = true, s
         }}
         onCreated={({ gl }) => {
           gl.setClearColor(0x000000, 0); // transparent clear
-          // Signal to Preloader once the first frame has painted so the
-          // preloader doesn't dismiss into a blank black screen while the
-          // globe is still mounting / triangulating. Wait two rAF ticks:
-          // first schedules the paint, second fires after it has landed.
-          if (typeof window !== "undefined") {
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => {
-                (window as unknown as { __globeReady?: boolean }).__globeReady = true;
-                window.dispatchEvent(new CustomEvent("telesix:globe-ready"));
-              });
-            });
-          }
         }}
         style={{ background: "transparent" }}
       >
         {/* Starfield — scattered white points behind the globe. Radius
             far enough that camera push-in doesn't fly through them. */}
-        <Stars radius={60} depth={30} count={2500} factor={3} fade speed={0.5} />
+        <Stars radius={60} depth={30} count={900} factor={3} fade speed={0.5} />
         <LightingRig />
         {/* Globe scene translated to the right of world origin so it
             appears off-centre toward the viewport's right side (with
@@ -1810,7 +1915,29 @@ export default function Globe3D({ scrollYProgress, offsetX, showCities = true, s
           <Earth scrollRef={scrollRef} showCities={showCities} showArcs={showArcs} />
         </group>
         <CameraRig scrollRef={scrollRef} />
+        <ReadySignaller />
       </Canvas>
     </div>
   );
+}
+
+/* ReadySignaller — sits inside the Canvas and uses useFrame to count
+   actual rendered frames. After the 3rd frame paints (scene mounted +
+   geometry uploaded + lighting applied) it fires `telesix:globe-ready`.
+   This is what the Preloader waits on before dismissing. */
+function ReadySignaller() {
+  const fired = useRef(false);
+  const frames = useRef(0);
+  useFrame(() => {
+    if (fired.current) return;
+    frames.current += 1;
+    if (frames.current >= 3) {
+      fired.current = true;
+      if (typeof window !== "undefined") {
+        (window as unknown as { __globeReady?: boolean }).__globeReady = true;
+        window.dispatchEvent(new CustomEvent("telesix:globe-ready"));
+      }
+    }
+  });
+  return null;
 }

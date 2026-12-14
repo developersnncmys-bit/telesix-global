@@ -32,8 +32,8 @@ const NODE_RADIUS = 1.9  * U;             // 60.8 — centre-to-centre distance
 const ICON_SIZE   = 5.55 * U;             // 177.6
 
 const DURATION_S      = 1.1;
-const MIN_VISIBLE_MS  = 400;
-const FADE_MS         = 200;
+const MIN_VISIBLE_MS  = 150;
+const FADE_MS         = 160;
 
 // Six nodes, upright-first, clockwise. Order matches brand p.12 numbering.
 const NODES = [
@@ -53,14 +53,14 @@ export default function Preloader() {
 
   useEffect(() => {
     const mountedAt = performance.now();
-    // Hard cap in case the globe never signals ready (slow device, WebGL
-    // disabled, etc.) — preloader still dismisses eventually.
-    const MAX_WAIT_MS = 4000;
+    // Hard cap — if the globe never signals ready (WebGL disabled, slow
+    // device, etc.) the preloader still dismisses.
+    const MAX_WAIT_MS = 1500;
 
-    let beginDismissCalled = false;
+    let dismissed = false;
     const beginDismiss = () => {
-      if (beginDismissCalled) return;
-      beginDismissCalled = true;
+      if (dismissed) return;
+      dismissed = true;
 
       const waited = performance.now() - mountedAt;
       const remaining = Math.max(0, MIN_VISIBLE_MS - waited);
@@ -73,39 +73,24 @@ export default function Preloader() {
       }, remaining);
     };
 
-    // Dismiss only once BOTH window `load` has fired AND the globe has
-    // painted its first frame. Text reveals were previously beating the
-    // globe to the viewport because this only waited on `load`.
-    let loadFired = document.readyState === "complete";
-    let globeReady =
+    // Dismiss as soon as the globe's first frame paints — we don't wait
+    // on `window.load` any more because it fires too late (lazy chunks,
+    // off-screen images, etc.) and makes the preloader feel sluggish.
+    const alreadyReady =
       (window as unknown as { __globeReady?: boolean }).__globeReady === true;
-
-    const tryDismiss = () => {
-      if (loadFired && globeReady) beginDismiss();
-    };
-
-    const onLoad = () => {
-      loadFired = true;
-      tryDismiss();
-    };
-    const onGlobeReady = () => {
-      globeReady = true;
-      tryDismiss();
-    };
 
     document.body.style.overflow = "hidden";
 
-    if (!loadFired) window.addEventListener("load", onLoad, { once: true });
-    if (!globeReady) window.addEventListener("telesix:globe-ready", onGlobeReady, { once: true });
+    if (alreadyReady) {
+      beginDismiss();
+    } else {
+      window.addEventListener("telesix:globe-ready", beginDismiss, { once: true });
+    }
 
-    // Belt-and-braces fallback.
     const maxTimer = window.setTimeout(beginDismiss, MAX_WAIT_MS);
 
-    tryDismiss();
-
     return () => {
-      window.removeEventListener("load", onLoad);
-      window.removeEventListener("telesix:globe-ready", onGlobeReady);
+      window.removeEventListener("telesix:globe-ready", beginDismiss);
       window.clearTimeout(maxTimer);
       document.body.style.overflow = "";
     };
