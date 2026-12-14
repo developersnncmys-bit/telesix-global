@@ -1706,6 +1706,23 @@ function Earth({ scrollRef, showCities = true, showArcs = true }: { scrollRef: R
   const rotSnapshot = useRef<number | null>(null);
   const initialised = useRef(false);
 
+  /* Deferred-mount for heavy sub-components. Cities (Hub + pulse rings +
+     10 markers) and SignalNetwork (6 arcs + comet geometry + per-event
+     state) each trigger a chunk of useMemo + shader compile on first
+     mount. Rendering just the sphere + continent dots first means the
+     globe is visible within ~1 frame; cities and arcs fade in after a
+     short delay (post first paint) so they don't block the initial
+     reveal. */
+  const [heavyMounted, setHeavyMounted] = useState(false);
+  useEffect(() => {
+    // Wait one rAF so the sphere + continents definitely paint first,
+    // then mount the heavier scene elements.
+    const id = requestAnimationFrame(() => {
+      requestAnimationFrame(() => setHeavyMounted(true));
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   useFrame((_, delta) => {
     if (!globeRef.current) return;
     // Apply the initial yaw ONCE on first frame.
@@ -1766,8 +1783,8 @@ function Earth({ scrollRef, showCities = true, showArcs = true }: { scrollRef: R
         />
       </mesh>
       <ContinentParticles />
-      {showCities && <Cities />}
-      {showArcs && <SignalNetwork />}
+      {heavyMounted && showCities && <Cities />}
+      {heavyMounted && showArcs && <SignalNetwork />}
     </group>
   );
 }

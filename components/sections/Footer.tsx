@@ -89,6 +89,8 @@ export default function Footer() {
             alt="Telesix Global"
             width={520}
             height={140}
+            loading="eager"
+            fetchPriority="high"
             className="h-20 lg:h-24 w-auto object-contain object-left"
           />
         </div>
