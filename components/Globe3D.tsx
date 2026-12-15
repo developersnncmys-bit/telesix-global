@@ -1775,7 +1775,7 @@ function Earth({ scrollRef, showCities = true, showArcs = true }: { scrollRef: R
           Depth write ON so rear-hemisphere particles are correctly
           occluded. */}
       <mesh>
-        <sphereGeometry args={[1, 128, 128]} />
+        <sphereGeometry args={[1, 64, 64]} />
         <meshStandardMaterial
           color="#08050E"
           metalness={0}
@@ -1946,7 +1946,7 @@ export default function Globe3D({ scrollYProgress, offsetX, showCities = true, s
             appears off-centre toward the viewport's right side (with
             the hero headline text on the left) — no DOM box required. */}
         <group position={[globeX, 0, 0]}>
-          <Atmosphere />
+          <DeferredAtmosphere />
           <Earth scrollRef={scrollRef} showCities={showCities} showArcs={showArcs} />
         </group>
         <CameraRig scrollRef={scrollRef} />
@@ -1960,18 +1960,31 @@ export default function Globe3D({ scrollYProgress, offsetX, showCities = true, s
    actual rendered frames. After the 3rd frame paints (scene mounted +
    geometry uploaded + lighting applied) it fires `telesix:globe-ready`.
    This is what the Preloader waits on before dismissing. */
+/* DeferredAtmosphere — the Atmosphere's two shader materials take the
+   longest to compile on first mount in dev. Deferring them until after
+   the first frame paints means ReadySignaller can fire immediately,
+   preloader can dismiss immediately, and the atmosphere glow fades in
+   over the next few frames. */
+function DeferredAtmosphere() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      requestAnimationFrame(() => setShow(true));
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+  if (!show) return null;
+  return <Atmosphere />;
+}
+
 function ReadySignaller() {
   const fired = useRef(false);
-  const frames = useRef(0);
   useFrame(() => {
     if (fired.current) return;
-    frames.current += 1;
-    if (frames.current >= 3) {
-      fired.current = true;
-      if (typeof window !== "undefined") {
-        (window as unknown as { __globeReady?: boolean }).__globeReady = true;
-        window.dispatchEvent(new CustomEvent("telesix:globe-ready"));
-      }
+    fired.current = true;
+    if (typeof window !== "undefined") {
+      (window as unknown as { __globeReady?: boolean }).__globeReady = true;
+      window.dispatchEvent(new CustomEvent("telesix:globe-ready"));
     }
   });
   return null;

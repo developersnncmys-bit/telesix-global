@@ -32,8 +32,8 @@ const NODE_RADIUS = 1.9  * U;             // 60.8 — centre-to-centre distance
 const ICON_SIZE   = 5.55 * U;             // 177.6
 
 const DURATION_S      = 1.1;
-const MIN_VISIBLE_MS  = 150;
-const FADE_MS         = 160;
+const MIN_VISIBLE_MS  = 100;
+const FADE_MS         = 140;
 
 // Six nodes, upright-first, clockwise. Order matches brand p.12 numbering.
 const NODES = [
@@ -52,10 +52,18 @@ export default function Preloader() {
   const [fading, setFading] = useState(false);
 
   useEffect(() => {
-    const mountedAt = performance.now();
-    // Hard cap — if the globe never signals ready (WebGL disabled, slow
-    // device, etc.) the preloader still dismisses.
+    // Preloader stays up until the Globe3D fires `telesix:globe-ready`,
+    // which means the real 3D globe is already painted under the cover.
+    // When the preloader dismisses, the globe is INSTANTLY visible —
+    // no gap, no placeholder.
+    //
+    // MAX_WAIT_MS is a safety belt in case WebGL fails entirely.
+    // With Atmosphere/Cities/SignalNetwork all deferred, globe-ready
+    // fires on the very first frame — this cap should never be hit.
     const MAX_WAIT_MS = 1500;
+    const mountedAt = performance.now();
+
+    document.body.style.overflow = "hidden";
 
     let dismissed = false;
     const beginDismiss = () => {
@@ -73,13 +81,8 @@ export default function Preloader() {
       }, remaining);
     };
 
-    // Dismiss as soon as the globe's first frame paints — we don't wait
-    // on `window.load` any more because it fires too late (lazy chunks,
-    // off-screen images, etc.) and makes the preloader feel sluggish.
     const alreadyReady =
       (window as unknown as { __globeReady?: boolean }).__globeReady === true;
-
-    document.body.style.overflow = "hidden";
 
     if (alreadyReady) {
       beginDismiss();

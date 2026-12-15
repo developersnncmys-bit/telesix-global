@@ -55,6 +55,7 @@ export default function Hero() {
     return () => window.removeEventListener("telesix:preloader-done", onDone);
   }, []);
 
+
   return (
     <section
       ref={ref}
@@ -67,8 +68,7 @@ export default function Hero() {
         {/* Globe3D — background layer. Camera push-in driven by
             scrollYProgress (0.15 → 0.55). Opacity transitions via plain
             CSS (NOT framer-motion) so Globe3D can mount at any time
-            without racing a motion component. The `mounted` gate avoids
-            running r3f hooks (useThree/useFrame) during SSR. */}
+            without racing a motion component. */}
         <div
           className="absolute inset-0 z-0 pointer-events-none"
           style={{

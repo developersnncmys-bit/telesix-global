@@ -130,12 +130,24 @@ export default function Footer() {
           </nav>
         </div>
 
-        {/* Row 3 — copyright, left aligned below the socials/nav row. */}
+        {/* Row 3 — copyright (left) + developer credit (right), same baseline. */}
         <div
-          className="mt-5 text-[13px]"
+          className="mt-5 flex items-center justify-between gap-4 text-[13px]"
           style={{ color: "#000000" }}
         >
-          Copyright © Telesix Global 2026. All rights reserved.
+          <div>Copyright © Telesix Global 2026. All rights reserved.</div>
+          <div>
+            Developed by{" "}
+            <a
+              href="https://www.nakshatranamahacreations.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:opacity-70 transition-opacity"
+              style={{ color: "#000000" }}
+            >
+              Nakshatra Namaha Creations
+            </a>
+          </div>
         </div>
       </div>
     </footer>
